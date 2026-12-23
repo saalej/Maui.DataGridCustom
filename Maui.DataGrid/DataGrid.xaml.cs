@@ -6,7 +6,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Windows.Input;
 using Maui.DataGrid.Collections;
@@ -1354,6 +1353,14 @@ public partial class DataGrid: INotifyPropertyChanged
 
     internal ObservableRangeCollection<object> InternalItems { get; } = [];
 
+    /// <summary>
+    /// Scrolls to the row.
+    /// </summary>
+    /// <param name="item">Item to scroll.</param>
+    /// <param name="position">Position of the row in screen.</param>
+    /// <param name="animated">animated.</param>
+    public void ScrollTo(object item, ScrollToPosition position, bool animated = true) => _collectionView.ScrollTo(item, position: position, animate: animated);
+
     internal int GetItemIndex(object? item)
     {
         if (item == null)
@@ -1376,14 +1383,6 @@ public partial class DataGrid: INotifyPropertyChanged
 
         return _internalItemsIndexMap.TryGetValue(item, out var index) ? index : -1;
     }
-
-    /// <summary>
-    /// Scrolls to the row.
-    /// </summary>
-    /// <param name="item">Item to scroll.</param>
-    /// <param name="position">Position of the row in screen.</param>
-    /// <param name="animated">animated.</param>
-    public void ScrollTo(object item, ScrollToPosition position, bool animated = true) => _collectionView.ScrollTo(item, position: position, animate: animated);
 
     internal void Initialize()
     {
@@ -1504,6 +1503,31 @@ public partial class DataGrid: INotifyPropertyChanged
     {
         base.OnBindingContextChanged();
         _headerRow.InitializeHeaderRow();
+    }
+
+    private static bool FilterItem(object item, DataGridColumn column)
+    {
+        if (string.IsNullOrEmpty(column.FilterText))
+        {
+            return true;
+        }
+
+        try
+        {
+            var value = item.GetValueByPath(column.PropertyName)?.ToString();
+            return value?.Contains(column.FilterText, StringComparison.OrdinalIgnoreCase) == true;
+        }
+#pragma warning disable CA1031 // Do not catch general exception types
+        catch (Exception ex)
+        {
+            // A user model's property getter or ToString() override may throw. Keep filtering
+            // robust by excluding the offending item rather than breaking the entire operation.
+            // Use Trace (not Debug.WriteLine, which is compiled out in Release) so the failure
+            // stays visible in production instead of silently dropping the row.
+            Trace.TraceError("Error filtering column '{0}': {1}", column.PropertyName, ex);
+            return false;
+        }
+#pragma warning restore CA1031 // Do not catch general exception types
     }
 
     private void OnLoaded(object? sender, EventArgs e) => Initialize();
@@ -1704,31 +1728,6 @@ public partial class DataGrid: INotifyPropertyChanged
         }
 
         return hasFilter ? [.. filteredItems] : originalItems;
-    }
-
-    private static bool FilterItem(object item, DataGridColumn column)
-    {
-        if (string.IsNullOrEmpty(column.FilterText))
-        {
-            return true;
-        }
-
-        try
-        {
-            var value = item.GetValueByPath(column.PropertyName)?.ToString();
-            return value?.Contains(column.FilterText, StringComparison.OrdinalIgnoreCase) == true;
-        }
-#pragma warning disable CA1031 // Do not catch general exception types
-        catch (Exception ex)
-        {
-            // A user model's property getter or ToString() override may throw. Keep filtering
-            // robust by excluding the offending item rather than breaking the entire operation.
-            // Use Trace (not Debug.WriteLine, which is compiled out in Release) so the failure
-            // stays visible in production instead of silently dropping the row.
-            Trace.TraceError("Error filtering column '{0}': {1}", column.PropertyName, ex);
-            return false;
-        }
-#pragma warning restore CA1031 // Do not catch general exception types
     }
 
     private IEnumerable<object> GetPaginatedItems(IEnumerable<object> unpaginatedItems)
