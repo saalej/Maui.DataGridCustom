@@ -6,8 +6,7 @@
       xmlns:saalej="clr-namespace:Maui.DataGrid"
       xmlns:ios="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
       x:Class="Maui.DataGrid.DataGrid"
-      x:DataType="local:DataGrid"
-      CompressedLayout.IsHeadless="True">
+      x:DataType="local:DataGrid">
     <ContentView.Resources>
         <ResourceDictionary>
             <!--Default Header Style-->
@@ -63,8 +62,7 @@
             
         </ResourceDictionary>
     </ContentView.Resources>
-    
-    <Grid CompressedLayout.IsHeadless="True">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />

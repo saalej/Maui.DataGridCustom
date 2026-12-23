@@ -583,10 +583,7 @@ public partial class DataGrid: INotifyPropertyChanged
                         break;
                 }
 
-                if (self._collectionView != null)
-                {
-                    self._collectionView.SelectionMode = n;
-                }
+                self._collectionView?.SelectionMode = n;
             });
 
     /// <summary>
@@ -803,7 +800,7 @@ public partial class DataGrid: INotifyPropertyChanged
 
     private readonly ConcurrentDictionary<string, PropertyInfo?> _propertyCache = [];
 
-#if NET9_0
+#if NET9_0_OR_GREATER
     private readonly Lock _reloadLock = new();
     private readonly Lock _sortAndPaginateLock = new();
 #else
@@ -812,7 +809,6 @@ public partial class DataGrid: INotifyPropertyChanged
 #endif
     private DataGridColumn? _sortedColumn;
     private HashSet<object>? _internalItemsHashSet;
-    private int _pageCount = 100;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DataGrid"/> class.
@@ -862,7 +858,7 @@ public partial class DataGrid: INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Occurs when the RowsBackgroundColorPalette of the DataGrid is changed.
+    /// Occurs when the <see cref="RowsBackgroundColorPalette"/> of the DataGrid is changed.
     /// </summary>
     internal event EventHandler RowsBackgroundColorPaletteChanged
     {
@@ -871,7 +867,7 @@ public partial class DataGrid: INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Occurs when the RowsTextColorPalette of the DataGrid is changed.
+    /// Occurs when the <see cref="RowsTextColorPalette"/> of the DataGrid is changed.
     /// </summary>
     internal event EventHandler RowsTextColorPaletteChanged
     {
@@ -891,7 +887,7 @@ public partial class DataGrid: INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Gets or sets backgroundColor of the column header
+    /// Gets or sets the background color of the column header
     /// Default value is <see cref="Colors.White"/>.
     /// </summary>
     public Color HeaderBackground
@@ -922,7 +918,7 @@ public partial class DataGrid: INotifyPropertyChanged
 
     /// <summary>
     /// Gets or sets border color
-    /// Default Value is Black.
+    /// Default Value is <see cref="Colors.Black"/>.
     /// </summary>
     public Color BorderColor
     {
@@ -1304,12 +1300,12 @@ public partial class DataGrid: INotifyPropertyChanged
     /// </summary>
     public int PageCount
     {
-        get => _pageCount;
+        get;
         private set
         {
             if (value > 0)
             {
-                _pageCount = value;
+                field = value;
                 //_paginationStepper.IsEnabled = value > 1;
 
                 //if (value > 1)
@@ -1326,7 +1322,7 @@ public partial class DataGrid: INotifyPropertyChanged
             {
                 // Handle case where there is no data (value == 0) and assume 1 blank page
                 // If (value < 0) something is wrong and try to fail gracefully by assuming 1 blank page
-                _pageCount = 1;
+                field = 1;
                 //_paginationStepper.IsEnabled = false;
                 PageNumber = 1;
             }
@@ -1642,11 +1638,19 @@ public partial class DataGrid: INotifyPropertyChanged
         switch (sortData.Order)
         {
             case SortingOrder.Ascendant:
+#if NET10_0_OR_GREATER
+                _ = _sortedColumn.SortingIcon.RotateToAsync(0);
+#else
                 _ = _sortedColumn.SortingIcon.RotateTo(0);
+#endif
                 items = unsortedItems.OrderBy(x => x.GetValueByPath(_sortedColumn.PropertyName));
                 break;
             case SortingOrder.Descendant:
+#if NET10_0_OR_GREATER
+                _ = _sortedColumn.SortingIcon.RotateToAsync(180);
+#else
                 _ = _sortedColumn.SortingIcon.RotateTo(180);
+#endif
                 items = unsortedItems.OrderByDescending(x => x.GetValueByPath(_sortedColumn.PropertyName));
                 break;
             case SortingOrder.None:

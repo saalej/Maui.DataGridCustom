@@ -174,6 +174,12 @@ public sealed class DataGridColumn : BindableObject, IDefinition
         BindablePropertyExtensions.Create<DataGridColumn, LayoutOptions>(LayoutOptions.Center);
 
     /// <summary>
+    /// Gets or sets the distance between an element and its child elements.
+    /// </summary>
+    public static readonly BindableProperty PaddingProperty =
+        BindablePropertyExtensions.Create<DataGridColumn, Thickness>(Thickness.Zero);
+
+    /// <summary>
     /// Gets or sets a value indicating whether sorting is enabled for the column.
     /// </summary>
     public static readonly BindableProperty SortingEnabledProperty =
@@ -281,7 +287,6 @@ public sealed class DataGridColumn : BindableObject, IDefinition
     private readonly WeakEventManager _visibilityChangedEventManager = new();
 
     private bool? _isSortable;
-    private ColumnDefinition? _columnDefinition;
     private TextAlignment? _verticalTextAlignment;
     private TextAlignment? _horizontalTextAlignment;
 
@@ -336,7 +341,11 @@ public sealed class DataGridColumn : BindableObject, IDefinition
     /// Like Grid, you can use <see cref="GridUnitType.Absolute"/>, <see cref="GridUnitType.Star"/>, or <see cref="GridUnitType.Auto"/>.
     /// Be careful when using Auto. Columns may become misaligned.
     /// </summary>
+#if NET10_0_OR_GREATER
+    [TypeConverter(typeof(Microsoft.Maui.Converters.GridLengthTypeConverter))]
+#else
     [TypeConverter(typeof(GridLengthTypeConverter))]
+#endif
     public GridLength Width
     {
         get => (GridLength)GetValue(WidthProperty);
@@ -455,6 +464,15 @@ public sealed class DataGridColumn : BindableObject, IDefinition
     }
 
     /// <summary>
+    /// Gets or sets the distance between an element and its child elements.
+    /// </summary>
+    public Thickness Padding
+    {
+        get { return (Thickness)GetValue(PaddingProperty); }
+        set { SetValue(PaddingProperty, value); }
+    }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the column is sortable.
     /// Default is true. But the DataGrid must also have sorting enabled.
     /// Sortable columns must implement <see cref="IComparable"/>.
@@ -535,8 +553,8 @@ public sealed class DataGridColumn : BindableObject, IDefinition
 
     internal ColumnDefinition? ColumnDefinition
     {
-        get => IsVisible ? _columnDefinition : _invisibleColumnDefinition;
-        set => _columnDefinition = value;
+        get => IsVisible ? field : _invisibleColumnDefinition;
+        set;
     }
 
     internal DataGridCell? HeaderCell { get; set; }
