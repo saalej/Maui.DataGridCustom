@@ -1412,7 +1412,6 @@ public partial class DataGrid: INotifyPropertyChanged
         if (originalItems.Count == 0)
         {
             PageCount = 1;
-            _internalItemsIndexMap = null;
             InternalItems.Clear();
             return;
         }
@@ -1425,7 +1424,6 @@ public partial class DataGrid: INotifyPropertyChanged
 
         PageCount = (int)Math.Ceiling(filteredItems.Count / (double)PageSize);
 
-        _internalItemsIndexMap = null;
         InternalItems.ReplaceRange(paginatedItems);
 
         CalculateColumnSums();
