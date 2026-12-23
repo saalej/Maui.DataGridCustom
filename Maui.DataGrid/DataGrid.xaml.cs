@@ -820,11 +820,12 @@ public partial class DataGrid: INotifyPropertyChanged
         DefaultHeaderFilterStyle = (Style)Resources["DefaultHeaderFilterStyle"];
         DefaultSortIconStyle = (Style)Resources["DefaultSortIconStyle"];
 
-        if (_collectionView != null)
-        {
-            _collectionView.ItemsSource = InternalItems;
-        }
+        _collectionView?.ItemsSource = InternalItems;
 
+        // Any mutation of InternalItems must invalidate its derived lookup caches,
+        // regardless of which code path performed the change. Subscribing here makes
+        // that invariant hold centrally instead of relying on every call site.
+        InternalItems.CollectionChanged += OnInternalItemsChanged;
 
         PreviousPageCommand = new Command(() => PageNumber = Math.Max(1, PageNumber - 1));
         NextPageCommand = new Command(() => PageNumber = Math.Min(PageCount, PageNumber + 1));
@@ -1362,7 +1363,7 @@ public partial class DataGrid: INotifyPropertyChanged
 
         if (_internalItemsIndexMap == null)
         {
-            _internalItemsIndexMap = new(InternalItems.Count);
+            _internalItemsIndexMap = new(InternalItems.Count, ReferenceEqualityComparer.Instance);
             for (var i = 0; i < InternalItems.Count; i++)
             {
                 _internalItemsIndexMap[InternalItems[i]] = i;
@@ -1540,6 +1541,14 @@ public partial class DataGrid: INotifyPropertyChanged
         SortFilterAndPaginate();
     }
 
+    private void OnInternalItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        // InternalItems changed (sort/filter/paginate/clear/replace), so the derived
+        // membership and index caches are now stale and must be rebuilt on next access.
+        _internalItemsHashSet = null;
+        _internalItemsIndexMap = null;
+    }
+
     private ICollection<object> GetInternalItems(int lookupCount = 1)
     {
         if (_internalItemsHashSet != null)
@@ -1552,7 +1561,7 @@ public partial class DataGrid: INotifyPropertyChanged
             return InternalItems;
         }
 
-        return _internalItemsHashSet = [.. InternalItems];
+        return _internalItemsHashSet = new HashSet<object>(InternalItems, ReferenceEqualityComparer.Instance);
     }
 
     private SortData? RegenerateSortedColumnIndex()
