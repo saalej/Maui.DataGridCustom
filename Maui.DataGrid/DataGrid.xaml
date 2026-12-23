@@ -46,22 +46,6 @@
                 <Setter Property="VerticalOptions" Value="Center" />
                 <Setter Property="BackgroundColor" Value="{OnPlatform WinUI=Black}" />
             </Style>
-
-            <!--Default Pagination Button Style-->
-            <Style x:Key="PaginationButtonStyle" TargetType="Button">
-                <Setter Property="FontSize" Value="14" />
-                <Setter Property="Padding" Value="10,5" />
-                <Setter Property="CornerRadius" Value="4" />
-                <Setter Property="BorderColor" Value="#0078D7" />
-                <Setter Property="BorderWidth" Value="1" />
-            </Style>
-
-            <!--Default Pagination Picker Style-->
-            <Style x:Key="PaginationPickerStyle" TargetType="Picker">
-                <Setter Property="BackgroundColor" Value="Transparent" />
-                <Setter Property="FontSize" Value="16" />
-            </Style>
-            
         </ResourceDictionary>
     </ContentView.Resources>
     <Grid>
@@ -109,7 +93,7 @@
         <Grid Grid.Row="3"
               x:Name="_footerView"
               Margin="0,5,0,0"
-              IsVisible="{Binding PaginationEnabled, Source={Reference self}}"
+              IsVisible="False"
               VerticalOptions="Fill"
               BackgroundColor="{Binding FooterBackground, Source={Reference self}}"
               Padding="0,5">
@@ -118,54 +102,27 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <HorizontalStackLayout VerticalOptions="Center" IsVisible="{Binding PageSizeVisible, Source={Reference self}}" Spacing="5" Margin="10,0">
-                <Label Text="{Binding PerPageText, Source={Reference self}}" 
+            <HorizontalStackLayout x:Name="_pageSizeGroup" VerticalOptions="Center" Spacing="5" Margin="8,0">
+                <Label x:Name="_perPageLabel"
+                       Text="{Binding PerPageText, Source={Reference self}}"
                        FontAttributes="Bold"
-                       VerticalTextAlignment="Center" TextColor="{Binding FooterTextColor, Source={Reference self}}" />
-                <Picker ItemsSource="{Binding PageSizeList, Source={Reference self}, Mode=TwoWay}" 
-                        SelectedItem="{Binding PageSize, Source={Reference self}}" 
-                        TextColor="Black"  
-                        MinimumWidthRequest="50" 
-                        ios:Picker.UpdateMode="WhenFinished"
-                        BackgroundColor="White"/>
-            </HorizontalStackLayout>
-            <HorizontalStackLayout Grid.Column="2" VerticalOptions="Center" HorizontalOptions="Fill" Spacing="5" Margin="10,0">
-                <Label Text="{Binding PageText, Source={Reference self}}"
+                       VerticalOptions="Center"
                        VerticalTextAlignment="Center"
-                       FontAttributes="Bold"
                        TextColor="{Binding FooterTextColor, Source={Reference self}}" />
-                
-                <Label Text="{Binding PageNumber, Source={Reference self}}"
+                <Button x:Name="_pageSizeButton" />
+            </HorizontalStackLayout>
+            <HorizontalStackLayout x:Name="_navigationGroup" Grid.Column="2" VerticalOptions="Center" Spacing="5" Margin="8,0">
+                <Label x:Name="_pageLabel"
+                       Text="{Binding PageText, Source={Reference self}}"
                        FontAttributes="Bold"
-                       VerticalTextAlignment="Center" TextColor="{Binding FooterTextColor, Source={Reference self}}" />
-                
-                <Button Text="&lt;&lt;"
-                        FontAttributes="Bold"
-                        x:Name="FastPreviousPage"
-                        Style="{StaticResource PaginationButtonStyle}"/>
-
-                <Button Text="&lt;"
-                        FontAttributes="Bold"
-                        x:Name="PreviousPage"
-                        Style="{StaticResource PaginationButtonStyle}" />
-
-                <Picker TextColor="Black"
-                        MinimumWidthRequest="50" 
-                        ios:Picker.UpdateMode="WhenFinished"
-                        BackgroundColor="White"
-                        ItemsSource="{Binding PageOptions, Source={Reference self}, Mode=TwoWay}"
-                        SelectedItem="{Binding PageNumber, Source={Reference self}, Mode=TwoWay}"
-                        ></Picker>
-                
-                <Button Text=">"
-                        FontAttributes="Bold"
-                        x:Name="NextPage" 
-                        Style="{StaticResource PaginationButtonStyle}" />
-
-                <Button Text=">>"
-                        FontAttributes="Bold"
-                        x:Name="FastNextPage" 
-                        Style="{StaticResource PaginationButtonStyle}" />
+                       VerticalOptions="Center"
+                       VerticalTextAlignment="Center"
+                       TextColor="{Binding FooterTextColor, Source={Reference self}}" />
+                <Button x:Name="FastPreviousPage" Text="«" />
+                <Button x:Name="PreviousPage" Text="‹" />
+                <Button x:Name="_pageNumberButton" />
+                <Button x:Name="NextPage" Text="›" />
+                <Button x:Name="FastNextPage" Text="»" />
             </HorizontalStackLayout>
         </Grid>
     </Grid>

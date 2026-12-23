@@ -37,11 +37,11 @@ public partial class DataGrid: INotifyPropertyChanged
     }
 
     public static readonly BindableProperty PageOptionsProperty =
-    BindableProperty.Create(
-        nameof(PageOptions),
-        typeof(ObservableCollection<int>),
-        typeof(DataGrid),
-        new ObservableCollection<int>());
+        BindableProperty.Create(
+            nameof(PageOptions),
+            typeof(ObservableCollection<int>),
+            typeof(DataGrid),
+            defaultValueCreator: _ => new ObservableCollection<int>());
 
     public ObservableCollection<int> PageOptions
     {
@@ -291,6 +291,11 @@ public partial class DataGrid: INotifyPropertyChanged
                     column.ResetDataType();
                 }
 
+                // Una lista nueva empieza en la primera página; la paginación se hace más abajo.
+                self._isClampingPage = true;
+                self.PageNumber = 1;
+                self._isClampingPage = false;
+
                 // Unsubscribe from old collection's change event
                 if (o is INotifyCollectionChanged oldCollection)
                 {
@@ -312,9 +317,6 @@ public partial class DataGrid: INotifyPropertyChanged
                 {
                     self.SelectedItem = null;
                 }
-
-                // Actualizar la cantidad de paginas disponibles
-                self.UpdatePageOptions();
                 self.CalculateColumnSums();
             });
 
@@ -384,7 +386,7 @@ public partial class DataGrid: INotifyPropertyChanged
                     self.PageNumber = 1;
                     self.SortFilterAndPaginate();
                     self.UpdatePageSizeList();
-                    self.UpdatePageOptions();
+                    self.UpdatePaginationBar();
                     self.CalculateColumnSums();
                 }
             });
@@ -407,7 +409,7 @@ public partial class DataGrid: INotifyPropertyChanged
     /// Gets or sets a value indicating whether the page size is visible in the DataGrid.
     /// </summary>
     public static readonly BindableProperty PageSizeVisibleProperty =
-        BindablePropertyExtensions.Create<DataGrid, bool>(true);
+        BindablePropertyExtensions.Create<DataGrid, bool>(true, propertyChanged: (b, _, _) => OnBarChanged(b));
 
     /// <summary>
     /// Gets or sets the list of available page sizes for the DataGrid.
@@ -728,7 +730,7 @@ public partial class DataGrid: INotifyPropertyChanged
             BindingMode.TwoWay,
             validateValue: (b, v) =>
             {
-                if (v < 0)
+                if (v < 1)
                 {
                     return false;
                 }
@@ -741,7 +743,7 @@ public partial class DataGrid: INotifyPropertyChanged
             },
             propertyChanged: (b, _, _) =>
             {
-                if (b is DataGrid self)
+                if (b is DataGrid self && !self._isClampingPage)
                 {
                     self.SortFilterAndPaginate();
                 }
@@ -853,6 +855,8 @@ public partial class DataGrid: INotifyPropertyChanged
         PreviousPage.Command = PreviousPageCommand;
         NextPage.Command = NextPageCommand;
         FastNextPage.Command = FastNextPageCommand;
+
+        InitializePaginationBar();
     }
 
     /// <summary>
@@ -1475,8 +1479,7 @@ public partial class DataGrid: INotifyPropertyChanged
     {
         if (ItemsSource is null)
         {
-            PageCount = 1;
-            InternalItems.Clear();
+            ClearPage();
             return;
         }
 
@@ -1489,8 +1492,7 @@ public partial class DataGrid: INotifyPropertyChanged
 
         if (originalItems.Count == 0)
         {
-            PageCount = 1;
-            InternalItems.Clear();
+            ClearPage();
             return;
         }
 
@@ -1498,13 +1500,32 @@ public partial class DataGrid: INotifyPropertyChanged
 
         var sortedItems = CanSort(sortData) ? GetSortedItems(filteredItems, sortData!) : filteredItems;
 
-        var paginatedItems = PaginationEnabled ? GetPaginatedItems(sortedItems) : sortedItems;
-
+        // Primero se conocen las páginas y se ajusta la actual; después se toman sus filas.
+        _totalItems = filteredItems.Count;
+        _isClampingPage = true;
         PageCount = (int)Math.Ceiling(filteredItems.Count / (double)PageSize);
+        _isClampingPage = false;
+
+        var paginatedItems = PaginationEnabled ? GetPaginatedItems(sortedItems) : sortedItems;
 
         InternalItems.ReplaceRange(paginatedItems);
 
+        UpdatePageOptions();
+        UpdatePaginationBar();
         CalculateColumnSums();
+    }
+
+    private void ClearPage()
+    {
+        _totalItems = 0;
+        _isClampingPage = true;
+        PageCount = 1;
+        PageNumber = 1;
+        _isClampingPage = false;
+
+        InternalItems.Clear();
+        UpdatePageOptions();
+        UpdatePaginationBar();
     }
 
     private void CalculateColumnSums()
@@ -1860,34 +1881,6 @@ public partial class DataGrid: INotifyPropertyChanged
             OnPropertyChanged(nameof(PageSizeList));
             OnPropertyChanged(nameof(PageSize));
         }
-    }
-
-    private void UpdatePageOptions()
-    {
-        PageOptions.Clear();
-
-        if (ItemsSource == null || PageSize <= 0)
-        {
-            return;
-        }
-
-        var totalItems = ItemsSource.Cast<object>().Count();
-        var totalPages = (int)Math.Ceiling((double)totalItems / PageSize);
-
-        // Llenar PageOptions con los números de página
-        for (int i = 1; i <= totalPages; i++)
-        {
-            PageOptions.Add(i);
-        }
-
-        Device.BeginInvokeOnMainThread(() =>
-        {
-            if (PageOptions.Any())
-            {
-                PageNumber = 1;
-                OnPropertyChanged(nameof(PageNumber));
-            }
-        });
     }
 
 }
