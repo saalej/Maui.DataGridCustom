@@ -800,13 +800,6 @@ public partial class DataGrid: INotifyPropertyChanged
 
     private readonly Dictionary<string, PropertyInfo?> _propertyCache = [];
 
-#if NET9_0_OR_GREATER
-    private readonly Lock _reloadLock = new();
-    private readonly Lock _sortAndPaginateLock = new();
-#else
-    private readonly object _reloadLock = new();
-    private readonly object _sortAndPaginateLock = new();
-#endif
     private DataGridColumn? _sortedColumn;
     private HashSet<object>? _internalItemsHashSet;
     private IList<object>? _originalItemsCache;
@@ -1391,13 +1384,10 @@ public partial class DataGrid: INotifyPropertyChanged
             return;
         }
 
-        lock (_reloadLock)
-        {
-            UpdatePageSizeList();
+        UpdatePageSizeList();
 
-            _headerRow.InitializeHeaderRow();
-            _summaryRow.InitializeSummaryRow();
-        }
+        _headerRow.InitializeHeaderRow();
+        _summaryRow.InitializeSummaryRow();
     }
 
     internal void SortFilterAndPaginate(SortData? sortData = null)
@@ -1407,33 +1397,30 @@ public partial class DataGrid: INotifyPropertyChanged
             return;
         }
 
-        lock (_sortAndPaginateLock)
+        sortData ??= SortedColumnIndex;
+
+        var originalItems = ItemsSource as IList<object> ?? (_originalItemsCache ??= [.. ItemsSource.Cast<object>()]);
+
+        if (originalItems.Count == 0)
         {
-            sortData ??= SortedColumnIndex;
-
-            var originalItems = ItemsSource as IList<object> ?? (_originalItemsCache ??= [.. ItemsSource.Cast<object>()]);
-
-            if (originalItems.Count == 0)
-            {
-                PageCount = 1;
-                _internalItemsIndexMap = null;
-                InternalItems.Clear();
-                return;
-            }
-
-            var filteredItems = CanFilter() ? GetFilteredItems(originalItems) : originalItems;
-
-            var sortedItems = CanSort(sortData) ? GetSortedItems(filteredItems, sortData!) : filteredItems;
-
-            var paginatedItems = PaginationEnabled ? GetPaginatedItems(sortedItems) : sortedItems;
-
-            PageCount = (int)Math.Ceiling(filteredItems.Count / (double)PageSize);
-
+            PageCount = 1;
             _internalItemsIndexMap = null;
-            InternalItems.ReplaceRange(paginatedItems);
-
-            CalculateColumnSums();
+            InternalItems.Clear();
+            return;
         }
+
+        var filteredItems = CanFilter() ? GetFilteredItems(originalItems) : originalItems;
+
+        var sortedItems = CanSort(sortData) ? GetSortedItems(filteredItems, sortData!) : filteredItems;
+
+        var paginatedItems = PaginationEnabled ? GetPaginatedItems(sortedItems) : sortedItems;
+
+        PageCount = (int)Math.Ceiling(filteredItems.Count / (double)PageSize);
+
+        _internalItemsIndexMap = null;
+        InternalItems.ReplaceRange(paginatedItems);
+
+        CalculateColumnSums();
     }
 
     private void CalculateColumnSums()
