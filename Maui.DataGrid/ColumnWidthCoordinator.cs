@@ -218,6 +218,11 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
     {
         var widest = MeasureContentWidth(column.HeaderCell);
 
+        if (dataGrid.SummaryRowVisible)
+        {
+            widest = Math.Max(widest, MeasureContentWidth(column.SummaryCell));
+        }
+
         foreach (var row in _rows)
         {
             // A row the CollectionView has recycled out of view holds no item, and its cells therefore
@@ -263,6 +268,10 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
         }
 
         headerRow.Padding = new Thickness(padding.Left, padding.Top, reserved, padding.Bottom);
+
+        // La fila de totales comparte las columnas y debe reservar el mismo ancho.
+        var totales = dataGrid.SummaryRow.Padding;
+        dataGrid.SummaryRow.Padding = new Thickness(totales.Left, totales.Top, reserved, totales.Bottom);
     }
 
     #endregion Methods

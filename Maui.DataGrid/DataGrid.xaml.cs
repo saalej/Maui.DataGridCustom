@@ -515,15 +515,6 @@ public partial class DataGrid: INotifyPropertyChanged
     public static readonly BindableProperty SelectedItemsProperty =
         BindablePropertyExtensions.Create<DataGrid, IList<object>>(
             defaultBindingMode: BindingMode.TwoWay,
-            propertyChanged: (b, _, n) =>
-            {
-                var self = (DataGrid)b;
-
-                if (self._collectionView != null && self._collectionView.SelectedItems != n)
-                {
-                    self._collectionView.SelectedItems = n;
-                }
-            },
             coerceValue: (b, v) =>
             {
                 if (b is not DataGrid self)
@@ -1417,6 +1408,8 @@ public partial class DataGrid: INotifyPropertyChanged
     /// </summary>
     internal ColumnWidthCoordinator ColumnWidths { get; }
 
+    internal DataGridSummaryRow SummaryRow => _summaryRow;
+
     internal DataGridHeaderRow HeaderRow => _headerRow;
 
     /// <summary>
@@ -1489,7 +1482,10 @@ public partial class DataGrid: INotifyPropertyChanged
 
         sortData ??= SortedColumnIndex;
 
-        var originalItems = ItemsSource as IList<object> ?? (_originalItemsCache ??= [.. ItemsSource.Cast<object>()]);
+        // Solo se guarda la copia si la lista avisa de sus cambios; una List modificada en el sitio debe volver a leerse.
+        var originalItems = ItemsSource as IList<object>
+            ?? (ItemsSource is INotifyCollectionChanged ? _originalItemsCache : null)
+            ?? (_originalItemsCache = [.. ItemsSource.Cast<object>()]);
 
         if (originalItems.Count == 0)
         {
