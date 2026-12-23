@@ -1482,6 +1482,8 @@ public partial class DataGrid: INotifyPropertyChanged
     {
         if (ItemsSource is null)
         {
+            PageCount = 1;
+            InternalItems.Clear();
             return;
         }
 
