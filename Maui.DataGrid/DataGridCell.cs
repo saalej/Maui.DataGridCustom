@@ -71,13 +71,22 @@ internal sealed class DataGridCell : ContentView
         }
     }
 
-    internal void UpdateCellTextColor(Color? textColor)
+    internal void UpdateCellTextColor(Color textColor, bool isSelected)
     {
         foreach (var child in ((IVisualTreeElement)this).GetVisualChildren())
         {
-            if (child is ContentView cellContent && cellContent.Content is Label label)
+            if (child is not ContentView cellContent)
+            {
+                continue;
+            }
+
+            if (cellContent.Content is Label label)
             {
                 label.TextColor = textColor;
+            }
+            else if (cellContent.Content is RowActionsView actions)
+            {
+                actions.SetRowColor(textColor, isSelected);
             }
         }
     }

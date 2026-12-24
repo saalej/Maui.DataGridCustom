@@ -7,7 +7,7 @@ using Maui.DataGrid.Extensions;
 /// <summary>
 /// Total de la columna.
 /// </summary>
-public sealed partial class DataGridColumn
+public partial class DataGridColumn
 {
     private decimal _sumValue;
     private bool _hasSumError;

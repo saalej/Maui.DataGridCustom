@@ -10,7 +10,7 @@ using Microsoft.Maui.Controls.Shapes;
 /// <summary>
 /// Specifies each column of the DataGrid.
 /// </summary>
-public sealed partial class DataGridColumn : BindableObject, IDefinition
+public partial class DataGridColumn : BindableObject, IDefinition
 {
     #region Bindable Properties
 

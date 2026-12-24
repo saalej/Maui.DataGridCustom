@@ -7,7 +7,7 @@ using Microsoft.Maui.Controls;
 /// <content>
 /// Color y letra propios de una columna.
 /// </content>
-public sealed partial class DataGridColumn
+public partial class DataGridColumn
 {
     /// <summary>Color del texto de las celdas de la columna. La fila seleccionada usa el suyo.</summary>
     public static readonly BindableProperty TextColorProperty =

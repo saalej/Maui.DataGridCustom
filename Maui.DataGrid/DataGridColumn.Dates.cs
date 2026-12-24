@@ -5,7 +5,7 @@ using System.Globalization;
 /// <content>
 /// Formato de las columnas de fecha y hora.
 /// </content>
-public sealed partial class DataGridColumn
+public partial class DataGridColumn
 {
     /// <summary>
     /// Formato que se aplica a un valor del tipo indicado: el de la columna o, para fechas, el de la cuadrícula.

@@ -80,7 +80,18 @@ public partial class DataGrid
     }
 
     // Las filas conservan su alto y solo crecen cuando la letra ya no cabe.
-    internal int EffectiveRowHeight => FitHeight(RowHeight, LargestFontSize(FontSize, static c => c.FontSize));
+    internal int EffectiveRowHeight
+    {
+        get
+        {
+            var height = FitHeight(RowHeight, LargestFontSize(FontSize, static c => c.FontSize));
+
+            // Con botones la fila no puede ser más baja que ellos.
+            return height > 0 && Columns?.Any(c => c is DataGridActionsColumn && c.IsVisible) == true
+                ? Math.Max(height, (int)Math.Ceiling(ActionButtonSize + 8))
+                : height;
+        }
+    }
 
     internal double EffectiveHeaderHeight
     {

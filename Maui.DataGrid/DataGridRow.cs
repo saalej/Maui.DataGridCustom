@@ -92,7 +92,7 @@ internal sealed class DataGridRow : Grid
                 {
                     if (child is DataGridCell cell)
                     {
-                        cell.UpdateCellTextColor(self.TextColorFor(cell.Column));
+                        cell.UpdateCellTextColor(self.TextColorFor(cell.Column), self.IsShownSelected);
                     }
                 }
             });
@@ -348,7 +348,7 @@ internal sealed class DataGridRow : Grid
         }
 
         // El comando por celda pudo asignarse o quitarse después de crear la celda.
-        if (!isEditing && (col.CellTappedCommand != null) != (cell.GestureRecognizers.Count > 0))
+        if (col is not DataGridActionsColumn && !isEditing && (col.CellTappedCommand != null) != (cell.GestureRecognizers.Count > 0))
         {
             return false;
         }
@@ -387,13 +387,25 @@ internal sealed class DataGridRow : Grid
 
         var contentTemplate = ResolveCellTemplate(col, isEditing);
 
-        var cellContent = isEditing
-            ? CreateEditCell(col, contentTemplate)
-            : CreateViewCell(col, contentTemplate);
+        View cellContent;
+
+        if (col is DataGridActionsColumn actionsColumn)
+        {
+            // Los botones son los mismos al editar la fila.
+            var actions = new RowActionsView(DataGrid, actionsColumn);
+            actions.SetRowColor(TextColorFor(col), IsShownSelected);
+            cellContent = actions;
+        }
+        else
+        {
+            cellContent = isEditing
+                ? CreateEditCell(col, contentTemplate)
+                : CreateViewCell(col, contentTemplate);
+        }
 
         var celda = new DataGridCell(cellContent, CellBackgroundColor, col, isEditing, contentTemplate);
 
-        if (!isEditing && col.CellTappedCommand != null)
+        if (!isEditing && col is not DataGridActionsColumn && col.CellTappedCommand != null)
         {
             var tapGestureRecognizer = new TapGestureRecognizer();
 
@@ -632,7 +644,7 @@ internal sealed class DataGridRow : Grid
         {
             if (child is DataGridCell cell)
             {
-                cell.UpdateCellTextColor(TextColorFor(cell.Column));
+                cell.UpdateCellTextColor(TextColorFor(cell.Column), IsShownSelected);
             }
         }
     }
