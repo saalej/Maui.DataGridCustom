@@ -632,7 +632,9 @@ public sealed partial class DataGridColumn : BindableObject, IDefinition
         // Sin lista o sin tipo todavía no hay respuesta, así que no se recuerda.
         if (DataGrid?.ItemsSource is not null && DataType is not null)
         {
-            _isSortable = typeof(IComparable).IsAssignableFrom(SortDataType);
+            // Un valor opcional (decimal?, DateTime?...) se ordena como su tipo base; los vacíos van primero.
+            var type = SortDataType == null ? null : Nullable.GetUnderlyingType(SortDataType) ?? SortDataType;
+            _isSortable = typeof(IComparable).IsAssignableFrom(type);
         }
 
         return _isSortable ?? false;
