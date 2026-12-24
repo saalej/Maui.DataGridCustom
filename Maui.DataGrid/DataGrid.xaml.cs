@@ -198,7 +198,9 @@ public partial class DataGrid: INotifyPropertyChanged
     /// Gets or sets the ItemSizingStrategy for the data grid.
     /// </summary>
     public static readonly BindableProperty ItemSizingStrategyProperty =
-        BindablePropertyExtensions.Create<DataGrid, ItemSizingStrategy>(ItemSizingStrategy.MeasureFirstItem);
+        BindablePropertyExtensions.Create<DataGrid, ItemSizingStrategy>(
+            ItemSizingStrategy.MeasureFirstItem,
+            propertyChanged: (b, _, _) => ((DataGrid)b).UpdateItemSizing());
 
     /// <summary>
     /// Gets or sets the row to edit.
@@ -838,6 +840,7 @@ public partial class DataGrid: INotifyPropertyChanged
     public DataGrid()
     {
         InitializeComponent();
+        UpdateItemSizing();
 
         ColumnWidths = new ColumnWidthCoordinator(this);
 

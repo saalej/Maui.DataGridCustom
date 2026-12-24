@@ -93,6 +93,19 @@ public partial class DataGrid
         }
     }
 
+    // Con alto adaptable, el menor alto que puede tener una fila.
+    internal double EffectiveMinRowHeight
+    {
+        get
+        {
+            var height = MinRowHeight > 0 ? MinRowHeight : EffectiveRowHeight;
+
+            return Columns?.Any(c => c is DataGridActionsColumn && c.IsVisible) == true
+                ? Math.Max(height, ActionButtonSize + 8)
+                : height;
+        }
+    }
+
     internal double EffectiveHeaderHeight
     {
         get
@@ -122,6 +135,10 @@ public partial class DataGrid
     internal void ApplyHeaderAppearance(DataGridColumn column)
     {
         var label = column.HeaderLabel;
+
+        // El título y el total se sangran igual que las celdas, para que no se desalineen.
+        var padding = column.EffectivePadding;
+        column.HeaderLabelContainer.Margin = new Thickness(padding.Left, 0, padding.Right, 0);
 
         label.ClearValue(Label.TextColorProperty);
         label.ClearValue(Label.FontSizeProperty);
@@ -164,6 +181,9 @@ public partial class DataGrid
         label.ClearValue(Label.TextColorProperty);
         label.ClearValue(Label.FontSizeProperty);
         label.ClearValue(Label.FontFamilyProperty);
+
+        var padding = column.EffectivePadding;
+        column.SummaryLabelContainer.Margin = new Thickness(padding.Left, 0, padding.Right, 0);
 
         // Sin estilo propio, los totales siguen heredando el del encabezado, como hasta ahora.
         label.Style = column.SummaryLabelStyle ?? SummaryLabelStyle ?? column.HeaderLabelStyle ?? HeaderLabelStyle ?? DefaultSummaryLabelStyle;

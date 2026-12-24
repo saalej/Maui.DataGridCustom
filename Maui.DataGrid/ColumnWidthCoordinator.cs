@@ -161,7 +161,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
     /// </summary>
     internal void InvalidateAutoWidths()
     {
-        if (_autoWidthUpdatePending || !HasAutoColumns())
+        if (_autoWidthUpdatePending || !(HasAutoColumns() || HasPinnedStarColumns()))
         {
             return;
         }
@@ -190,11 +190,28 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
 
             foreach (var column in columns)
             {
-                if (column.IsVisible && column.Width.IsAuto)
+                if (!column.IsVisible)
                 {
-                    ApplySharedWidth(column, MeasureWidestCell(column));
+                    continue;
+                }
+
+                if (column.Width.IsAuto)
+                {
+                    var widest = MeasureWidestCell(column);
+
+                    // Sin nada medido todavía no se fija el mínimo como si fuera el contenido.
+                    if (IsUsableWidth(widest))
+                    {
+                        ApplySharedWidth(column, column.LimitWidth(widest));
+                    }
+                }
+                else if (column.Width.IsAbsolute && column.HasWidthLimits)
+                {
+                    ApplySharedWidth(column, column.LimitWidth(column.Width.Value));
                 }
             }
+
+            UpdateStarWidths(columns);
         }
         finally
         {
@@ -213,6 +230,89 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
     /// </summary>
     private static double MeasureContentWidth(DataGridCell? cell) =>
         cell == null ? 0 : ((IView)cell).Measure(double.PositiveInfinity, double.PositiveInfinity).Width;
+
+    // Las columnas en * no admiten límites por sí solas: si alguna los tiene, se reparte aquí
+    // el espacio libre y todas quedan con ancho fijo hasta el siguiente cambio de tamaño.
+    private void UpdateStarWidths(IEnumerable<DataGridColumn> columns)
+    {
+        var visible = columns.Where(c => c.IsVisible && c.ColumnDefinition != null).ToList();
+        var stars = visible.Where(c => c.Width.IsStar).ToList();
+
+        if (!stars.Any(c => c.HasWidthLimits))
+        {
+            // Sin límites, vuelven a repartirse solas.
+            foreach (var column in stars.Where(c => c.ColumnDefinition!.Width.IsAbsolute))
+            {
+                column.ColumnDefinition!.Width = column.Width;
+            }
+
+            return;
+        }
+
+        var headerRow = dataGrid.HeaderRow;
+        var free = dataGrid.Width - headerRow.Padding.HorizontalThickness - (headerRow.ColumnSpacing * Math.Max(0, visible.Count - 1));
+
+        if (!IsUsableWidth(free))
+        {
+            return;
+        }
+
+        foreach (var column in visible.Where(c => !c.Width.IsStar))
+        {
+            var width = column.ColumnDefinition!.Width;
+
+            // Una columna Auto sin medir todavía: se reparte en la siguiente pasada.
+            if (!width.IsAbsolute)
+            {
+                return;
+            }
+
+            free -= width.Value;
+        }
+
+        while (stars.Count > 0)
+        {
+            var weight = stars.Sum(c => c.Width.Value);
+
+            if (weight <= 0)
+            {
+                return;
+            }
+
+            var unit = Math.Max(0, free) / weight;
+            var excess = stars.Sum(c => c.LimitWidth(c.Width.Value * unit) - (c.Width.Value * unit));
+
+            // Primero se fijan las que más pesan en el desajuste; las demás se reparten lo que quede.
+            var limited = stars.Where(c =>
+            {
+                var difference = c.LimitWidth(c.Width.Value * unit) - (c.Width.Value * unit);
+                return excess > 0 ? difference > 0 : difference < 0;
+            }).ToList();
+
+            if (limited.Count == 0)
+            {
+                limited = [.. stars];
+            }
+
+            foreach (var column in limited)
+            {
+                var width = column.LimitWidth(column.Width.Value * unit);
+                SetStarWidth(column, width);
+                free -= width;
+                _ = stars.Remove(column);
+            }
+        }
+    }
+
+    private static void SetStarWidth(DataGridColumn column, double width)
+    {
+        var definition = column.ColumnDefinition!;
+
+        if (!definition.Width.IsAbsolute || Math.Abs(definition.Width.Value - width) >= Tolerance)
+        {
+            definition.Width = new GridLength(Math.Max(0, width));
+        }
+    }
 
     private double MeasureWidestCell(DataGridColumn column)
     {
@@ -247,7 +347,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
 
         foreach (var column in columns)
         {
-            if (column.IsVisible && column.Width.IsAuto)
+            if (column.IsVisible && (column.Width.IsAuto || column.HasWidthLimits))
             {
                 return true;
             }
@@ -255,6 +355,9 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
 
         return false;
     }
+
+    private bool HasPinnedStarColumns()
+        => dataGrid.Columns?.Any(c => c.IsVisible && c.Width.IsStar && c.ColumnDefinition?.Width.IsAbsolute == true) == true;
 
     private void ReserveHeaderWidth(double reserved)
     {

@@ -84,6 +84,10 @@ internal sealed class DataGridCell : ContentView
             {
                 label.TextColor = textColor;
             }
+            else if (cellContent.Content is TextCellView text)
+            {
+                text.SetColor(textColor, isSelected);
+            }
             else if (cellContent.Content is RowActionsView actions)
             {
                 actions.SetRowColor(textColor, isSelected);

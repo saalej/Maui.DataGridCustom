@@ -164,7 +164,7 @@ public partial class DataGridColumn : BindableObject, IDefinition
     /// Gets or sets the line break mode for the column.
     /// </summary>
     public static readonly BindableProperty LineBreakModeProperty =
-        BindablePropertyExtensions.Create<DataGridColumn, LineBreakMode>(LineBreakMode.WordWrap);
+        BindablePropertyExtensions.Create<DataGridColumn, LineBreakMode>(LineBreakMode.WordWrap, propertyChanged: (b, _, _) => OnAppearanceChanged(b));
 
     /// <summary>
     /// Gets or sets the horizontal content alignment for the column.
@@ -182,7 +182,7 @@ public partial class DataGridColumn : BindableObject, IDefinition
     /// Gets or sets the distance between an element and its child elements.
     /// </summary>
     public static readonly BindableProperty PaddingProperty =
-        BindablePropertyExtensions.Create<DataGridColumn, Thickness>(Thickness.Zero);
+        BindablePropertyExtensions.Create<DataGridColumn, Thickness>(Thickness.Zero, propertyChanged: (b, _, _) => OnAppearanceChanged(b));
 
     /// <summary>
     /// Gets or sets a value indicating whether sorting is enabled for the column.

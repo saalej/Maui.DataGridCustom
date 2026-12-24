@@ -30,7 +30,6 @@ internal sealed class RowActionsView : HorizontalStackLayout
 
         HorizontalOptions = column.HorizontalContentAlignment;
         VerticalOptions = column.VerticalContentAlignment;
-        Padding = column.Padding;
 
         Build();
 

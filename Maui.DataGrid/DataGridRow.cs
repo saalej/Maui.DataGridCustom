@@ -256,7 +256,7 @@ internal sealed class DataGridRow : Grid
     /// </summary>
     private void InitializeRow()
     {
-        HeightRequest = DataGrid.EffectiveRowHeight;
+        ApplyRowHeight();
 
         UpdateSelectedState();
 
@@ -335,6 +335,23 @@ internal sealed class DataGridRow : Grid
         DataGrid.ColumnWidths.InvalidateAutoWidths();
     }
 
+    private void ApplyRowHeight()
+    {
+        if (DataGrid.RowSizing == RowSizing.Fixed)
+        {
+            HeightRequest = DataGrid.EffectiveRowHeight;
+            MinimumHeightRequest = -1;
+            MaximumHeightRequest = double.PositiveInfinity;
+            return;
+        }
+
+        HeightRequest = -1;
+        MinimumHeightRequest = DataGrid.EffectiveMinRowHeight;
+        MaximumHeightRequest = DataGrid.MaxRowHeight > 0
+            ? Math.Max(DataGrid.MaxRowHeight, DataGrid.EffectiveMinRowHeight)
+            : double.PositiveInfinity;
+    }
+
     /// <summary>
     /// Determines whether an existing cell can be kept as is. A cell survives its row being recycled
     /// onto another item, unless it belongs to a different column, is in the wrong editing state, or a
@@ -409,6 +426,11 @@ internal sealed class DataGridRow : Grid
 
         var celda = new DataGridCell(cellContent, CellBackgroundColor, col, isEditing, contentTemplate);
 
+        if (celda.Content is ContentView container)
+        {
+            container.Padding = col.EffectivePadding;
+        }
+
         if (!isEditing && col is not (DataGridActionsColumn or DataGridCheckBoxColumn) && col.CellTappedCommand != null)
         {
             var tapGestureRecognizer = new TapGestureRecognizer();
@@ -444,18 +466,31 @@ internal sealed class DataGridRow : Grid
         }
         else
         {
-            cell = new Label
+            var label = new Label
             {
                 TextColor = TextColorFor(col),
                 VerticalTextAlignment = col.VerticalTextAlignment,
                 HorizontalTextAlignment = col.HorizontalTextAlignment,
-                LineBreakMode = col.LineBreakMode,
+                LineBreakMode = col.EffectiveLineBreakMode,
+                MaxLines = col.EffectiveMaxLines > 0 ? col.EffectiveMaxLines : -1,
                 FontSize = FontSizeFor(col),
                 FontFamily = col.FontFamily ?? DataGrid.FontFamily,
-                Padding = col.Padding,
             };
 
-            SetBinding(col, cell, Label.TextProperty, col.GetDisplayFormat(col.DataType), BindingMode.OneWay);
+            SetBinding(col, label, Label.TextProperty, col.GetDisplayFormat(col.DataType), BindingMode.OneWay);
+
+            var showMore = DataGrid.ShowMoreEnabled && col.ShowMoreEnabled;
+
+            if (showMore || col.ShowCopyButton)
+            {
+                var textCell = new TextCellView(DataGrid, col, label, showMore);
+                textCell.SetColor(TextColorFor(col), IsShownSelected);
+                cell = textCell;
+            }
+            else
+            {
+                cell = label;
+            }
         }
 
         return cell;

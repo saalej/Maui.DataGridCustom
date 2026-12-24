@@ -71,7 +71,6 @@ internal sealed class CheckCellView : Grid
 
         _box = CheckBoxes.Create(column.HorizontalContentAlignment, column.VerticalContentAlignment);
         _box.CheckedChanged += OnCheckedChanged;
-        Padding = column.Padding;
         MinimumWidthRequest = 48;
         Add(_box);
 
