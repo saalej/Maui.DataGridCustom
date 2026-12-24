@@ -297,17 +297,7 @@ public partial class DataGrid: INotifyPropertyChanged
                 self.PageNumber = 1;
                 self._isClampingPage = false;
 
-                // Unsubscribe from old collection's change event
-                if (o is INotifyCollectionChanged oldCollection)
-                {
-                    oldCollection.CollectionChanged -= self.OnItemsSourceCollectionChanged;
-                }
-
-                // Subscribe to new collection's change event and update properties
-                if (n is INotifyCollectionChanged newCollection)
-                {
-                    newCollection.CollectionChanged += self.OnItemsSourceCollectionChanged;
-                }
+                self.ListenTo(n);
 
                 self._headerRow.InitializeHeaderRow(true);
                 self._summaryRow.InitializeSummaryRow(true);
@@ -488,11 +478,17 @@ public partial class DataGrid: INotifyPropertyChanged
         BindablePropertyExtensions.Create<DataGrid, object>(
             defaultValue: null,
             BindingMode.TwoWay,
+            propertyChanging: (b, _, n) => ((DataGrid)b).OnSelectedItemChanging(n),
             propertyChanged: (b, _, n) =>
             {
-                if (b is DataGrid self && self._collectionView.SelectedItem != n)
+                if (b is DataGrid self)
                 {
-                    self._collectionView.SelectedItem = n;
+                    if (self._collectionView.SelectedItem != n)
+                    {
+                        self._collectionView.SelectedItem = n;
+                    }
+
+                    self._selectionFromCode = false;
                 }
             },
             coerceValue: (b, v) =>
@@ -501,6 +497,8 @@ public partial class DataGrid: INotifyPropertyChanged
                 {
                     return null;
                 }
+
+                self.FlushPendingRebuild();
 
                 if (self.GetInternalItems().Contains(v))
                 {
@@ -516,6 +514,8 @@ public partial class DataGrid: INotifyPropertyChanged
     public static readonly BindableProperty SelectedItemsProperty =
         BindablePropertyExtensions.Create<DataGrid, IList<object>>(
             defaultBindingMode: BindingMode.TwoWay,
+            propertyChanging: (b, _, n) => ((DataGrid)b).OnSelectedItemsChanging(n),
+            propertyChanged: (b, _, _) => ((DataGrid)b)._selectionFromCode = false,
             coerceValue: (b, v) =>
             {
                 if (b is not DataGrid self)
@@ -533,6 +533,8 @@ public partial class DataGrid: INotifyPropertyChanged
                 {
                     throw new InvalidCastException($"{nameof(SelectedItems)} must be of type IList<object>");
                 }
+
+                self.FlushPendingRebuild();
 
                 var internalItems = self.GetInternalItems(v.Count);
 
@@ -700,12 +702,13 @@ public partial class DataGrid: INotifyPropertyChanged
             {
                 var self = (DataGrid)b;
 
-                if (!self.IsLoaded || self.Columns == null)
+                if (!self.IsLoaded || self.Columns == null || self.ItemsSource == null)
                 {
                     return true;
                 }
 
-                return self.CanSort(v);
+                // Si todavía no se conoce el tipo de la columna no se puede rechazar el orden.
+                return self.CanSort(v) || self.IsColumnTypeUnknown(v);
             },
             propertyChanged: (b, _, n) =>
             {
@@ -735,6 +738,11 @@ public partial class DataGrid: INotifyPropertyChanged
                 }
                 else if (b is DataGrid self)
                 {
+                    if (v != 1 && v > self.PageCount)
+                    {
+                        self.FlushPendingRebuild();
+                    }
+
                     return v == 1 || v <= self.PageCount;
                 }
 
@@ -1436,7 +1444,11 @@ public partial class DataGrid: INotifyPropertyChanged
     /// <param name="item">Item to scroll.</param>
     /// <param name="position">Position of the row in screen.</param>
     /// <param name="animated">animated.</param>
-    public void ScrollTo(object item, ScrollToPosition position, bool animated = true) => _collectionView.ScrollTo(item, position: position, animate: animated);
+    public void ScrollTo(object item, ScrollToPosition position, bool animated = true)
+    {
+        FlushPendingRebuild();
+        _collectionView.ScrollTo(item, position: position, animate: animated);
+    }
 
     internal int GetItemIndex(object? item)
     {
@@ -1476,6 +1488,8 @@ public partial class DataGrid: INotifyPropertyChanged
 
     internal void SortFilterAndPaginate(SortData? sortData = null)
     {
+        _ = Interlocked.Exchange(ref _rebuildPending, 0);
+
         if (ItemsSource is null)
         {
             ClearPage();
@@ -1509,7 +1523,7 @@ public partial class DataGrid: INotifyPropertyChanged
 
         var paginatedItems = PaginationEnabled ? GetPaginatedItems(sortedItems) : sortedItems;
 
-        InternalItems.ReplaceRange(paginatedItems);
+        ReplaceRows(paginatedItems);
 
         UpdatePageOptions();
         UpdatePaginationBar();
@@ -1525,7 +1539,7 @@ public partial class DataGrid: INotifyPropertyChanged
         _isClampingPage = false;
 
         _filteredItems = [];
-        InternalItems.Clear();
+        ReplaceRows([]);
         UpdatePageOptions();
         UpdatePaginationBar();
         CalculateColumnSums();
@@ -1641,39 +1655,12 @@ public partial class DataGrid: INotifyPropertyChanged
 
     private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if(e.CurrentSelection.Count > 0 && sender is DataGridCell cell)
-        {
-            Console.WriteLine(cell);
-        }
-
         _itemSelectedEventManager.HandleEvent(this, e, nameof(ItemSelected));
 
         // In Tap mode the rows themselves execute the command, so it must not fire here as well.
-        if (RowTappedCommandMode == RowTappedCommandMode.SelectionChanged)
+        if (RowTappedCommandMode == RowTappedCommandMode.SelectionChanged && IsUserSelection(e))
         {
             RowTappedCommand?.Execute(e);
-        }
-    }
-
-    /// <summary>
-    /// Reacts to the items source being mutated. A data collection is often filled or updated by a
-    /// background worker, so this is the one entry point which legitimately arrives off the UI thread,
-    /// and it is marshalled because the work it triggers touches the pagination controls and the
-    /// CollectionView's items.
-    /// </summary>
-    private void OnItemsSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        // Invalidated on the caller's thread so that nothing reads them stale while the UI work waits.
-        _internalItemsHashSet = null;
-        _originalItemsCache = null;
-
-        if (Dispatcher.IsDispatchRequired)
-        {
-            _ = Dispatcher.Dispatch(() => SortFilterAndPaginate());
-        }
-        else
-        {
-            SortFilterAndPaginate();
         }
     }
 
@@ -1731,12 +1718,6 @@ public partial class DataGrid: INotifyPropertyChanged
             return false;
         }
 
-        if (InternalItems.Count == 0)
-        {
-            Debug.WriteLine("There are no items to sort");
-            return false;
-        }
-
         if (!SortingEnabled)
         {
             Debug.WriteLine("DataGrid is not sortable");
@@ -1768,6 +1749,10 @@ public partial class DataGrid: INotifyPropertyChanged
             Debug.WriteLine($"{columnToSort.PropertyName} column does not have sorting enabled");
             return false;
         }
+
+        // El orden puede pedirse antes de que el encabezado haya preparado la columna.
+        columnToSort.DataGrid ??= this;
+        columnToSort.InitializeDataType();
 
         if (!columnToSort.IsSortable())
         {

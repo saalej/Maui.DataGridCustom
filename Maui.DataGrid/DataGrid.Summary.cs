@@ -74,12 +74,19 @@ public partial class DataGrid
     {
         if (Dispatcher.IsDispatchRequired)
         {
-            _ = Dispatcher.Dispatch(CalculateColumnSums);
+            _ = Dispatcher.Dispatch(RefreshSummaryNow);
         }
         else
         {
-            CalculateColumnSums();
+            RefreshSummaryNow();
         }
+    }
+
+    private void RefreshSummaryNow()
+    {
+        // Si la lista acaba de cambiar, primero se ponen las filas al día.
+        FlushPendingRebuild();
+        CalculateColumnSums();
     }
 
     private IEnumerable<object> SummaryItems => SummaryScope == SummaryScope.Page ? InternalItems : _filteredItems;

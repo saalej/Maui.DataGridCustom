@@ -629,16 +629,13 @@ public sealed partial class DataGridColumn : BindableObject, IDefinition
             return _isSortable.Value;
         }
 
-        if (DataGrid?.ItemsSource is null)
-        {
-            _isSortable = false;
-        }
-        else if (DataType is not null)
+        // Sin lista o sin tipo todavía no hay respuesta, así que no se recuerda.
+        if (DataGrid?.ItemsSource is not null && DataType is not null)
         {
             _isSortable = typeof(IComparable).IsAssignableFrom(SortDataType);
         }
 
-        return _isSortable ??= false;
+        return _isSortable ?? false;
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Reflection is needed here.")]
