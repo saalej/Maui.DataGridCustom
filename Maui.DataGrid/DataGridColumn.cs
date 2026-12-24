@@ -10,7 +10,7 @@ using Microsoft.Maui.Controls.Shapes;
 /// <summary>
 /// Specifies each column of the DataGrid.
 /// </summary>
-public sealed class DataGridColumn : BindableObject, IDefinition
+public sealed partial class DataGridColumn : BindableObject, IDefinition
 {
     #region Bindable Properties
 
@@ -18,12 +18,12 @@ public sealed class DataGridColumn : BindableObject, IDefinition
     BindableProperty.Create(nameof(ShowSum), typeof(bool), typeof(DataGridColumn), false,
         propertyChanged: (b, o, n) =>
         {
-            if (b is DataGridColumn column && (bool)n)
+            if (b is DataGridColumn column)
             {
                 column.CalculateSum();
+                column.RefreshSummaryLabel();
             }
         });
-
 
     public static readonly BindableProperty CellTappedCommandProperty =
     BindableProperty.Create(
@@ -35,20 +35,6 @@ public sealed class DataGridColumn : BindableObject, IDefinition
     {
         get => (ICommand)GetValue(CellTappedCommandProperty);
         set => SetValue(CellTappedCommandProperty, value);
-    }
-
-    private decimal _sumValue;
-    public decimal SumValue
-    {
-        get => _sumValue;
-        set
-        {
-            if (_sumValue != value)
-            {
-                _sumValue = value;
-                OnPropertyChanged();
-            }
-        }
     }
 
     public bool ShowSum
@@ -698,82 +684,6 @@ public sealed class DataGridColumn : BindableObject, IDefinition
         {
             Debug.WriteLine($"Attempting to obtain the data type for the column '{Title}' resulted in the following error: {ex.Message}");
         }
-    }
-
-    internal void CalculateSum()
-    {
-        if (!ShowSum || DataGrid?.ItemsSource == null || DataType == null)
-        {
-            SumValue = 0;
-            return;
-        }
-
-        // Solo calculamos la suma para tipos numéricos
-        if (!IsNumericType(DataType))
-        {
-            SumValue = 0;
-            return;
-        }
-
-        decimal sum = 0;
-
-        try
-        {
-            foreach (var item in DataGrid.InternalItems)
-            {
-                if (item == null) continue;
-
-                var value = GetPropertyValue(item, PropertyName);
-                if (value != null && decimal.TryParse(value.ToString(), out decimal numericValue))
-                {
-                    sum += numericValue;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Error calculating sum for column '{Title}': {ex.Message}");
-        }
-
-        SumValue = sum;
-    }
-
-    // Método auxiliar para verificar si el tipo es numérico
-    private bool IsNumericType(Type type)
-    {
-        switch (Type.GetTypeCode(type))
-        {
-            case TypeCode.Byte:
-            case TypeCode.SByte:
-            case TypeCode.UInt16:
-            case TypeCode.UInt32:
-            case TypeCode.UInt64:
-            case TypeCode.Int16:
-            case TypeCode.Int32:
-            case TypeCode.Int64:
-            case TypeCode.Decimal:
-            case TypeCode.Double:
-            case TypeCode.Single:
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    // Método auxiliar para obtener el valor de la propiedad
-    private object GetPropertyValue(object obj, string propertyName)
-    {
-        foreach (var part in propertyName.Split('.'))
-        {
-            if (obj == null) return null;
-
-            var type = obj.GetType();
-            var property = type.GetProperty(part);
-            if (property == null) return null;
-
-            obj = property.GetValue(obj, null);
-        }
-        return obj;
     }
 
     internal void ResetDataType()

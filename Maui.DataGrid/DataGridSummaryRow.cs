@@ -93,18 +93,8 @@ namespace Maui.DataGrid
     
             column.SummaryLabel.Style = column.SummaryLabelStyle ?? DataGrid.SummaryLabelStyle ?? DataGrid.DefaultSummaryLabelStyle;
 
-            if (column.ShowSum)
-            {
-                column.SummaryLabel.SetBinding(Label.TextProperty, new Binding(source: column,
-                                                                           path: nameof(DataGridColumn.SumValue),
-                                                                           stringFormat: "{0:N2}"));
-            }
-            else
-            {
-                column.SummaryLabel.Text = string.Empty;
-                column.SummaryLabel.RemoveBinding(Label.TextProperty); // Opcional: elimina el binding anterior
-            }
-            
+            column.RefreshSummaryLabel();
+
             column.SummaryLabelContainer.Children.Add(column.SummaryLabel);
     
             cellContent.Children.Add(column.SummaryLabelContainer);

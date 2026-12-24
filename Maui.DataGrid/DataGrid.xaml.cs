@@ -60,7 +60,8 @@ public partial class DataGrid: INotifyPropertyChanged
     // Sumatoria row
 
     public static readonly BindableProperty SummaryRowVisibleProperty =
-    BindableProperty.Create(nameof(SummaryRowVisible), typeof(bool), typeof(DataGrid), false);
+    BindableProperty.Create(nameof(SummaryRowVisible), typeof(bool), typeof(DataGrid), false,
+        propertyChanged: (b, _, _) => ((DataGrid)b).OnSummaryRowVisibleChanged());
 
     public static readonly BindableProperty SummaryRowHeightProperty =
     BindableProperty.Create(nameof(SummaryRowHeight), typeof(double), typeof(DataGrid), 40.0);
@@ -317,7 +318,6 @@ public partial class DataGrid: INotifyPropertyChanged
                 {
                     self.SelectedItem = null;
                 }
-                self.CalculateColumnSums();
             });
 
     /// <summary>
@@ -387,7 +387,6 @@ public partial class DataGrid: INotifyPropertyChanged
                     self.SortFilterAndPaginate();
                     self.UpdatePageSizeList();
                     self.UpdatePaginationBar();
-                    self.CalculateColumnSums();
                 }
             });
 
@@ -1500,6 +1499,8 @@ public partial class DataGrid: INotifyPropertyChanged
 
         var sortedItems = CanSort(sortData) ? GetSortedItems(filteredItems, sortData!) : filteredItems;
 
+        _filteredItems = filteredItems;
+
         // Primero se conocen las páginas y se ajusta la actual; después se toman sus filas.
         _totalItems = filteredItems.Count;
         _isClampingPage = true;
@@ -1523,22 +1524,11 @@ public partial class DataGrid: INotifyPropertyChanged
         PageNumber = 1;
         _isClampingPage = false;
 
+        _filteredItems = [];
         InternalItems.Clear();
         UpdatePageOptions();
         UpdatePaginationBar();
-    }
-
-    private void CalculateColumnSums()
-    {
-        if (!SummaryRowVisible) return;
-
-        foreach (var column in Columns)
-        {
-            if (column.ShowSum)
-            {
-                column.CalculateSum();
-            }
-        }
+        CalculateColumnSums();
     }
 
     /// <inheritdoc/>

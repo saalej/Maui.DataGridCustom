@@ -51,6 +51,44 @@ internal static class ReflectionExtensions
         return result;
     }
 
+    /// <summary>
+    /// Como <see cref="GetValueByPath"/>, pero distingue una propiedad inexistente de un valor nulo.
+    /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Reflection is required here.")]
+    public static bool TryGetValueByPath(this object obj, string path, out object? value)
+    {
+        value = null;
+
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        object? result = obj;
+
+        foreach (var token in path.Split(PropertyOfOp))
+        {
+            if (result == null)
+            {
+                return true;
+            }
+
+            var type = result.GetType();
+            var property = PropertyCache.GetValue(type, static _ => new ConcurrentDictionary<string, PropertyInfo?>())
+                .GetOrAdd(token, name => ResolveProperty(result.GetType(), name));
+
+            if (property == null)
+            {
+                return false;
+            }
+
+            result = property.GetValue(result);
+        }
+
+        value = result;
+        return true;
+    }
+
     [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Reflection is needed here.")]
     public static Type? GetPropertyTypeByPath([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] this Type type, string path)
     {
