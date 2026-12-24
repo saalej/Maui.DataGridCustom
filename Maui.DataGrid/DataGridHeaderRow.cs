@@ -47,6 +47,8 @@ internal sealed class DataGridHeaderRow : Grid
 
         Children.Clear();
 
+        DataGrid.UpdateRowHeights();
+
         if (DataGrid.Columns == null || DataGrid.Columns.Count == 0)
         {
             ColumnDefinitions.Clear();
@@ -182,6 +184,9 @@ internal sealed class DataGridHeaderRow : Grid
     {
         if (column.HeaderCell != null)
         {
+            column.HeaderLabel.Style = column.HeaderLabelStyle ?? DataGrid.HeaderLabelStyle ?? DataGrid.DefaultHeaderLabelStyle;
+            DataGrid.ApplyHeaderAppearance(column);
+
             SetFilterRow(column, anyColumnFilterable);
 
             return column.HeaderCell;
@@ -204,6 +209,7 @@ internal sealed class DataGridHeaderRow : Grid
         column.SortingIconContainer.HeightRequest = sortIconSize;
         column.SortingIconContainer.WidthRequest = sortIconSize;
         column.SortingIcon.Style = DataGrid.SortIconStyle ?? DataGrid.DefaultSortIconStyle;
+        DataGrid.ApplyHeaderAppearance(column);
 
         column.HeaderLabelContainer.Children.Add(column.SortingIconContainer);
         column.HeaderLabelContainer.SetColumn(column.SortingIconContainer, 1);

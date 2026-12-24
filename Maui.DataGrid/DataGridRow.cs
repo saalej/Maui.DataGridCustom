@@ -92,7 +92,7 @@ internal sealed class DataGridRow : Grid
                 {
                     if (child is DataGridCell cell)
                     {
-                        cell.UpdateCellTextColor(n);
+                        cell.UpdateCellTextColor(self.TextColorFor(cell.Column));
                     }
                 }
             });
@@ -138,6 +138,8 @@ internal sealed class DataGridRow : Grid
     /// being edited, even when nothing is being edited at all.
     /// </summary>
     private bool IsEditing => BindingContext != null && RowToEdit == BindingContext;
+
+    private bool IsShownSelected => DataGrid.SelectionMode != SelectionMode.None && _wasSelected;
 
     #endregion Properties
 
@@ -254,6 +256,8 @@ internal sealed class DataGridRow : Grid
     /// </summary>
     private void InitializeRow()
     {
+        HeightRequest = DataGrid.EffectiveRowHeight;
+
         UpdateSelectedState();
 
         UpdateColors();
@@ -421,12 +425,12 @@ internal sealed class DataGridRow : Grid
         {
             cell = new Label
             {
-                TextColor = CellTextColor,
+                TextColor = TextColorFor(col),
                 VerticalTextAlignment = col.VerticalTextAlignment,
                 HorizontalTextAlignment = col.HorizontalTextAlignment,
                 LineBreakMode = col.LineBreakMode,
-                FontSize = DataGrid.FontSize,
-                FontFamily = DataGrid.FontFamily,
+                FontSize = FontSizeFor(col),
+                FontFamily = col.FontFamily ?? DataGrid.FontFamily,
                 Padding = col.Padding,
             };
 
@@ -477,11 +481,12 @@ internal sealed class DataGridRow : Grid
     {
         var entry = new Entry
         {
-            TextColor = CellTextColor,
+            TextColor = TextColorFor(col),
+            BackgroundColor = CellBackgroundColor,
             VerticalTextAlignment = col.VerticalTextAlignment,
             HorizontalTextAlignment = col.HorizontalTextAlignment,
-            FontSize = DataGrid.FontSize,
-            FontFamily = DataGrid.FontFamily,
+            FontSize = FontSizeFor(col),
+            FontFamily = col.FontFamily ?? DataGrid.FontFamily,
         };
 
         // Sin formato: lo que se ve al editar es lo que se guarda.
@@ -507,11 +512,12 @@ internal sealed class DataGridRow : Grid
     {
         var entry = new Entry
         {
-            TextColor = CellTextColor,
+            TextColor = TextColorFor(col),
+            BackgroundColor = CellBackgroundColor,
             VerticalTextAlignment = col.VerticalTextAlignment,
             HorizontalTextAlignment = col.HorizontalTextAlignment,
-            FontSize = DataGrid.FontSize,
-            FontFamily = DataGrid.FontFamily,
+            FontSize = FontSizeFor(col),
+            FontFamily = col.FontFamily ?? DataGrid.FontFamily,
             Keyboard = Keyboard.Numeric,
         };
 
@@ -532,7 +538,9 @@ internal sealed class DataGridRow : Grid
     {
         var datePicker = new DatePicker
         {
-            TextColor = CellTextColor,
+            TextColor = TextColorFor(col),
+            BackgroundColor = CellBackgroundColor,
+            FontSize = FontSizeFor(col),
         };
 
         // El selector solo acepta formatos de día; uno con hora se queda con el del sistema.
@@ -610,15 +618,29 @@ internal sealed class DataGridRow : Grid
             return;
         }
 
-        var isSelected = DataGrid.SelectionMode != SelectionMode.None && _wasSelected;
+        var isSelected = IsShownSelected;
 
         CellBackgroundColor = isSelected
                 ? DataGrid.ActiveRowColor
                 : DataGrid.RowsBackgroundColorPalette.GetColor(rowIndex, BindingContext);
         CellTextColor = isSelected
-                ? InverseColor(DataGrid.ActiveRowColor)
+                ? DataGrid.SelectedRowTextColor ?? InverseColor(DataGrid.ActiveRowColor)
                 : DataGrid.RowsTextColorPalette.GetColor(rowIndex, BindingContext);
+
+        // Las columnas con color propio lo recuperan aunque el de la fila no haya cambiado.
+        foreach (var child in Children)
+        {
+            if (child is DataGridCell cell)
+            {
+                cell.UpdateCellTextColor(TextColorFor(cell.Column));
+            }
+        }
     }
+
+    private Color TextColorFor(DataGridColumn col)
+        => !IsShownSelected && col.TextColor is { } color ? color : CellTextColor;
+
+    private double FontSizeFor(DataGridColumn col) => col.FontSize > 0 ? col.FontSize : DataGrid.FontSize;
 
     private void OnRowsTextColorPaletteChanged(object? sender, EventArgs e)
     {

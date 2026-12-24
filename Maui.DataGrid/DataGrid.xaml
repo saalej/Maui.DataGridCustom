@@ -29,6 +29,7 @@
             <Style x:Key="DefaultHeaderFilterStyle" TargetType="Entry">
                 <Setter Property="TextColor" Value="Black" />
                 <Setter Property="PlaceholderColor" Value="Black" />
+                <Setter Property="BackgroundColor" Value="White" />
             </Style>
 
             <!--Default Sort Icon Style-->
@@ -58,8 +59,7 @@
         
         <local:DataGridHeaderRow Grid.Row="0"
                                  x:Name="_headerRow"
-                                 DataGrid="{Reference self}"
-                                 HeightRequest="{Binding HeaderHeight, Source={Reference self}}" />
+                                 DataGrid="{Reference self}" />
 
         <RefreshView Grid.Row="1"
                      x:Name="_refreshView"
@@ -77,7 +77,7 @@
                         SelectionMode="{Binding SelectionMode, Source={Reference self}}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="{x:Null}">
-                        <local:DataGridRow x:DataType="local:DataGrid" DataGrid="{Reference self}" RowToEdit="{Binding RowToEdit, Source={Reference self}}" HeightRequest="{Binding RowHeight, Source={Reference self}, Mode=OneTime}" />
+                        <local:DataGridRow x:DataType="local:DataGrid" DataGrid="{Reference self}" RowToEdit="{Binding RowToEdit, Source={Reference self}}" />
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
@@ -87,7 +87,6 @@
                                    x:Name="_summaryRow"
                                    DataGrid="{Reference self}"
                                    IsVisible="{Binding SummaryRowVisible, Source={Reference self}}"
-                                   HeightRequest="{Binding SummaryRowHeight, Source={Reference self}}"
                                    BackgroundColor="{Binding SummaryRowBackground, Source={Reference self}}"/>
         
         <Grid Grid.Row="3"

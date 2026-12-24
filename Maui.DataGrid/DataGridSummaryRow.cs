@@ -33,6 +33,7 @@ namespace Maui.DataGrid
             if (!DataGrid.IsLoaded && !force) return;
     
             Children.Clear();
+            DataGrid.UpdateRowHeights();
     
             if (DataGrid.Columns == null || DataGrid.Columns.Count == 0)
             {
@@ -91,7 +92,7 @@ namespace Maui.DataGrid
                 RowDefinitions = _summaryRowDefinitions,
             };
     
-            column.SummaryLabel.Style = column.SummaryLabelStyle ?? DataGrid.SummaryLabelStyle ?? DataGrid.DefaultSummaryLabelStyle;
+            DataGrid.ApplySummaryAppearance(column);
 
             column.RefreshSummaryLabel();
 

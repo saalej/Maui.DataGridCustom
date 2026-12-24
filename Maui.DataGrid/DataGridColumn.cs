@@ -218,47 +218,13 @@ public sealed partial class DataGridColumn : BindableObject, IDefinition
     /// Gets or sets the style for the header label of the column.
     /// </summary>
     public static readonly BindableProperty HeaderLabelStyleProperty =
-        BindablePropertyExtensions.Create<DataGridColumn, Style>(
-            propertyChanged: (b, _, n) =>
-            {
-                if (b is DataGridColumn self && self.HeaderLabel != null)
-                {
-                    if (n is null)
-                    {
-                        if (self.DataGrid is not null)
-                        {
-                            self.HeaderLabel.Style = self.DataGrid.DefaultHeaderLabelStyle;
-                        }
-                    }
-                    else
-                    {
-                        self.HeaderLabel.Style = n;
-                    }
-                }
-            });
+        BindablePropertyExtensions.Create<DataGridColumn, Style>(propertyChanged: (b, _, _) => OnAppearanceChanged(b));
 
     /// <summary>
     /// Gets or sets the style for the summary label of the column.
     /// </summary>
     public static readonly BindableProperty SummaryLabelStyleProperty =
-        BindablePropertyExtensions.Create<DataGridColumn, Style>(
-            propertyChanged: (b, _, n) =>
-            {
-                if (b is DataGridColumn self && self.SummaryLabel != null)
-                {
-                    if (n is null)
-                    {
-                        if (self.DataGrid is not null)
-                        {
-                            self.SummaryLabel.Style = self.DataGrid.DefaultSummaryLabelStyle;
-                        }
-                    }
-                    else
-                    {
-                        self.SummaryLabel.Style = n;
-                    }
-                }
-            });
+        BindablePropertyExtensions.Create<DataGridColumn, Style>(propertyChanged: (b, _, _) => OnAppearanceChanged(b));
 
     /// <summary>
     /// Gets or sets the style for the header filter of the column.
@@ -542,8 +508,8 @@ public sealed partial class DataGridColumn : BindableObject, IDefinition
 
     public Style SummaryLabelStyle
     {
-        get => (Style)GetValue(HeaderLabelStyleProperty);
-        set => SetValue(HeaderLabelStyleProperty, value);
+        get => (Style)GetValue(SummaryLabelStyleProperty);
+        set => SetValue(SummaryLabelStyleProperty, value);
     }
 
     /// <summary>

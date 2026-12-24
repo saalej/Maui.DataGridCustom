@@ -846,6 +846,9 @@ public partial class DataGrid: INotifyPropertyChanged
         DefaultHeaderFilterStyle = (Style)Resources["DefaultHeaderFilterStyle"];
         DefaultSortIconStyle = (Style)Resources["DefaultSortIconStyle"];
 
+        // Las alturas de partida; también cambian con la letra.
+        UpdateRowHeights();
+
         _collectionView?.ItemsSource = InternalItems;
 
         // Any mutation of InternalItems must invalidate its derived lookup caches,
@@ -1312,8 +1315,8 @@ public partial class DataGrid: INotifyPropertyChanged
     /// </summary>
     public Style SummaryLabelStyle
     {
-        get => (Style)GetValue(HeaderLabelStyleProperty);
-        set => SetValue(HeaderLabelStyleProperty, value);
+        get => (Style)GetValue(SummaryLabelStyleProperty);
+        set => SetValue(SummaryLabelStyleProperty, value);
     }
 
     /// <summary>
