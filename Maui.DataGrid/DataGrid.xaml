@@ -52,17 +52,21 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         
-        <local:DataGridHeaderRow Grid.Row="0"
+        <!-- Buscador y filtros puestos -->
+        <VerticalStackLayout x:Name="_topArea" Grid.Row="0" IsVisible="False" Spacing="6" Padding="8,6" BackgroundColor="#F4F6FA" />
+
+        <local:DataGridHeaderRow Grid.Row="1"
                                  x:Name="_headerRow"
                                  DataGrid="{Reference self}" />
 
-        <RefreshView Grid.Row="1"
+        <RefreshView Grid.Row="2"
                      x:Name="_refreshView"
                      Command="{Binding PullToRefreshCommand, Source={Reference self}}"
                      CommandParameter="{Binding PullToRefreshCommandParameter, Source={Reference self}}"
@@ -83,14 +87,17 @@
             </CollectionView>
         </RefreshView>
 
-        <saalej:DataGridSummaryRow Grid.Row="2"
+        <!-- Cargando, vacío o sin resultados: tapa las filas, no el encabezado. -->
+        <Grid x:Name="_stateView" Grid.Row="2" IsVisible="False" BackgroundColor="White" />
+
+        <saalej:DataGridSummaryRow Grid.Row="3"
                                    x:Name="_summaryRow"
                                    DataGrid="{Reference self}"
                                    IsVisible="{Binding SummaryRowVisible, Source={Reference self}}"
                                    BackgroundColor="{Binding SummaryRowBackground, Source={Reference self}}"/>
         
         <!-- Va debajo de las filas para que marcar la primera casilla no las mueva. -->
-        <Grid Grid.Row="3"
+        <Grid Grid.Row="4"
               x:Name="_checkedBar"
               IsVisible="False"
               BackgroundColor="#E8EEF7"
@@ -106,7 +113,7 @@
                     Clicked="OnClearCheckedClicked" />
         </Grid>
 
-        <Grid Grid.Row="4"
+        <Grid Grid.Row="5"
               x:Name="_footerView"
               Margin="0,5,0,0"
               IsVisible="False"

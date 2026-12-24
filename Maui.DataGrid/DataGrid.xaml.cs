@@ -1,4 +1,4 @@
-namespace Maui.DataGrid;
+﻿namespace Maui.DataGrid;
 
 using System.Collections;
 using System.Collections.Generic;
@@ -815,6 +815,7 @@ public partial class DataGrid: INotifyPropertyChanged
                 if (b is DataGrid self)
                 {
                     self._collectionView.EmptyView = n;
+                    self.UpdateStateView();
                 }
             });
 
@@ -1517,7 +1518,7 @@ public partial class DataGrid: INotifyPropertyChanged
 
         SyncCheckedWithData(originalItems);
 
-        var filteredItems = CanFilter() ? GetFilteredItems(originalItems) : originalItems;
+        var filteredItems = GetFilteredItems(originalItems);
 
         var sortedItems = CanSort(sortData) ? GetSortedItems(filteredItems, sortData!) : filteredItems;
 
@@ -1537,6 +1538,7 @@ public partial class DataGrid: INotifyPropertyChanged
         UpdatePaginationBar();
         CalculateColumnSums();
         RefreshChecks();
+        UpdateFilterViews();
     }
 
     private void ClearPage()
@@ -1554,6 +1556,7 @@ public partial class DataGrid: INotifyPropertyChanged
         UpdatePaginationBar();
         CalculateColumnSums();
         RefreshChecks();
+        UpdateFilterViews();
     }
 
     /// <inheritdoc/>
@@ -1722,8 +1725,6 @@ public partial class DataGrid: INotifyPropertyChanged
         return new(newSortedColumnIndex, SortedColumnIndex.Order);
     }
 
-    private bool CanFilter() => FilteringEnabled && Columns.Any(c => c.FilteringEnabled);
-
     private bool CanSort(SortData? sortData)
     {
         if (sortData is null)
@@ -1826,25 +1827,6 @@ public partial class DataGrid: INotifyPropertyChanged
         }
 
         return items;
-    }
-
-    private IList<object> GetFilteredItems(IList<object> originalItems)
-    {
-        var filteredItems = originalItems.AsEnumerable();
-        var hasFilter = false;
-
-        foreach (var column in Columns)
-        {
-            if (!column.FilteringEnabled || string.IsNullOrEmpty(column.FilterText))
-            {
-                continue;
-            }
-
-            hasFilter = true;
-            filteredItems = filteredItems.Where(item => FilterItem(item, column));
-        }
-
-        return hasFilter ? [.. filteredItems] : originalItems;
     }
 
     private IEnumerable<object> GetPaginatedItems(IEnumerable<object> unpaginatedItems)

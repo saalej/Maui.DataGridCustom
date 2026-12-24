@@ -1,4 +1,4 @@
-namespace Maui.DataGrid;
+﻿namespace Maui.DataGrid;
 
 using Maui.DataGrid.Extensions;
 using Microsoft.Maui.ApplicationModel.DataTransfer;
@@ -173,7 +173,7 @@ public partial class DataGrid
                 VerticalOptions = LayoutOptions.Start,
             };
             AutomationProperties.SetIsInAccessibleTree(_textProbe, false);
-            Grid.SetRow(_textProbe, 1);
+            Grid.SetRow(_textProbe, 2);
             root.Add(_textProbe);
         }
 
@@ -207,6 +207,14 @@ public partial class DataGrid
 
     // Ventana propia: un aviso al pasar el puntero no sirve al tacto.
     internal void ShowFullText(string title, string text)
+        => ShowWindow(
+            title,
+            new Label { Text = text, TextColor = Color.FromArgb("#17202E"), LineBreakMode = LineBreakMode.WordWrap },
+            ToolButton(CopyText, () => CopyToClipboard(text)),
+            ToolButton(CloseText, CloseFullText));
+
+    // Tarjeta sobre la cuadrícula; tocar fuera la cierra.
+    internal void ShowWindow(string title, View body, params Button[] actions)
     {
         if (Content is not Grid root)
         {
@@ -215,24 +223,11 @@ public partial class DataGrid
 
         CloseFullText();
 
-        var ink = Color.FromArgb("#17202E");
-        var accent = Color.FromArgb("#0B4F8A");
+        var buttons = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.End };
 
-        Button Action(string caption, Action onClick)
+        foreach (var action in actions)
         {
-            var button = new Button
-            {
-                Style = new Style(typeof(Button)),
-                Text = caption,
-                TextColor = accent,
-                BackgroundColor = Color.FromArgb("#E8EEF7"),
-                BorderWidth = 0,
-                CornerRadius = 6,
-                Padding = new Thickness(16, 8),
-                MinimumHeightRequest = 40,
-            };
-            button.Clicked += (_, _) => onClick();
-            return button;
+            buttons.Children.Add(action);
         }
 
         var backdrop = new BoxView { Color = Color.FromArgb("#80000000") };
@@ -243,7 +238,7 @@ public partial class DataGrid
         var card = new Border
         {
             BackgroundColor = Colors.White,
-            Stroke = new SolidColorBrush(accent),
+            Stroke = new SolidColorBrush(Color.FromArgb("#0B4F8A")),
             StrokeThickness = 2,
             StrokeShape = new RoundRectangle { CornerRadius = 8 },
             Padding = 16,
@@ -256,18 +251,9 @@ public partial class DataGrid
                 Spacing = 12,
                 Children =
                 {
-                    new Label { Text = title, TextColor = ink, FontAttributes = FontAttributes.Bold, IsVisible = title.Length > 0 },
-                    new ScrollView
-                    {
-                        MaximumHeightRequest = Math.Max(60, Height - 180),
-                        Content = new Label { Text = text, TextColor = ink, LineBreakMode = LineBreakMode.WordWrap },
-                    },
-                    new HorizontalStackLayout
-                    {
-                        Spacing = 8,
-                        HorizontalOptions = LayoutOptions.End,
-                        Children = { Action(CopyText, () => CopyToClipboard(text)), Action(CloseText, CloseFullText) },
-                    },
+                    new Label { Text = title, TextColor = Color.FromArgb("#17202E"), FontAttributes = FontAttributes.Bold, IsVisible = title.Length > 0 },
+                    new ScrollView { MaximumHeightRequest = Math.Max(60, Height - 180), Content = body },
+                    buttons,
                 },
             },
         };

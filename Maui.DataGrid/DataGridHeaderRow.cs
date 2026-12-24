@@ -76,6 +76,7 @@ internal sealed class DataGridHeaderRow : Grid
             col.HeaderCell = CreateHeaderCell(col, anyColumnFilterable);
 
             col.HeaderCell.UpdateBindings(DataGrid);
+            DataGrid.UpdateFilterButton(col);
 
             if (!col.IsVisible)
             {
@@ -269,11 +270,13 @@ internal sealed class DataGridHeaderRow : Grid
 
     private void SetFilterRow(DataGridColumn column, bool anyColumnFilterable)
     {
-        if (DataGrid.FilteringEnabled && column.FilteringEnabled)
+        var boxes = DataGrid.FilteringEnabled && DataGrid.FilterMode == DataGridFilterMode.Box;
+
+        if (boxes && column.FilteringEnabled)
         {
             column.FilterTextboxContainer.Content = column.FilterTextbox;
         }
-        else if (DataGrid.FilteringEnabled && anyColumnFilterable)
+        else if (boxes && anyColumnFilterable)
         {
             // Add placeholder
             column.FilterTextboxContainer.Content = new Entry

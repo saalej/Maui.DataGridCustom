@@ -97,8 +97,7 @@ public partial class DataGridColumn : BindableObject, IDefinition
             {
                 if (b is DataGridColumn self && self.DataGrid is not null)
                 {
-                    self.DataGrid.PageNumber = 1;
-                    self.DataGrid.SortFilterAndPaginate();
+                    self.DataGrid.OnFiltersChanged(true);
                 }
             });
 

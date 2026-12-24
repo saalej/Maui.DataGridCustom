@@ -112,7 +112,7 @@ public partial class DataGrid
         {
             var height = FitHeight(HeaderHeight, HeaderFontSize);
 
-            if (height <= 0 || !FilteringEnabled || Columns?.Any(c => c.FilteringEnabled) != true)
+            if (height <= 0 || !FilteringEnabled || FilterMode != DataGridFilterMode.Box || Columns?.Any(c => c.FilteringEnabled) != true)
             {
                 return height;
             }
