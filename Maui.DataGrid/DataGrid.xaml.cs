@@ -1512,6 +1512,8 @@ public partial class DataGrid: INotifyPropertyChanged
             return;
         }
 
+        SyncCheckedWithData(originalItems);
+
         var filteredItems = CanFilter() ? GetFilteredItems(originalItems) : originalItems;
 
         var sortedItems = CanSort(sortData) ? GetSortedItems(filteredItems, sortData!) : filteredItems;
@@ -1531,6 +1533,7 @@ public partial class DataGrid: INotifyPropertyChanged
         UpdatePageOptions();
         UpdatePaginationBar();
         CalculateColumnSums();
+        RefreshChecks();
     }
 
     private void ClearPage()
@@ -1542,10 +1545,12 @@ public partial class DataGrid: INotifyPropertyChanged
         _isClampingPage = false;
 
         _filteredItems = [];
+        SyncCheckedWithData([]);
         ReplaceRows([]);
         UpdatePageOptions();
         UpdatePaginationBar();
         CalculateColumnSums();
+        RefreshChecks();
     }
 
     /// <inheritdoc/>

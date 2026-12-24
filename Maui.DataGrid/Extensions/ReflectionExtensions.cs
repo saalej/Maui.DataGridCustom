@@ -89,6 +89,44 @@ internal static class ReflectionExtensions
         return true;
     }
 
+    /// <summary>
+    /// Escribe en una propiedad de la ruta. Devuelve false si no existe o es de solo lectura.
+    /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Reflection is required here.")]
+    public static bool TrySetValueByPath(this object obj, string path, object? value)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path == ".")
+        {
+            return false;
+        }
+
+        var lastDot = path.LastIndexOf('.');
+        var target = obj;
+
+        if (lastDot >= 0 && (!obj.TryGetValueByPath(path[..lastDot], out target) || target == null))
+        {
+            return false;
+        }
+
+        var property = ResolveProperty(target!.GetType(), path[(lastDot + 1)..]);
+
+        if (property?.SetMethod?.IsPublic != true)
+        {
+            return false;
+        }
+
+        // Un tipo distinto (por ejemplo, 0 y 1 en un int) no se escribe: reflexión lanzaría una excepción.
+        var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+
+        if (value != null && !type.IsInstanceOfType(value))
+        {
+            return false;
+        }
+
+        property.SetValue(target, value);
+        return true;
+    }
+
     [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Reflection is needed here.")]
     public static Type? GetPropertyTypeByPath([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] this Type type, string path)
     {

@@ -348,7 +348,7 @@ internal sealed class DataGridRow : Grid
         }
 
         // El comando por celda pudo asignarse o quitarse después de crear la celda.
-        if (col is not DataGridActionsColumn && !isEditing && (col.CellTappedCommand != null) != (cell.GestureRecognizers.Count > 0))
+        if (col is not (DataGridActionsColumn or DataGridCheckBoxColumn) && !isEditing && (col.CellTappedCommand != null) != (cell.GestureRecognizers.Count > 0))
         {
             return false;
         }
@@ -396,6 +396,10 @@ internal sealed class DataGridRow : Grid
             actions.SetRowColor(TextColorFor(col), IsShownSelected);
             cellContent = actions;
         }
+        else if (col is DataGridCheckBoxColumn checkColumn)
+        {
+            cellContent = new CheckCellView(DataGrid, checkColumn);
+        }
         else
         {
             cellContent = isEditing
@@ -405,7 +409,7 @@ internal sealed class DataGridRow : Grid
 
         var celda = new DataGridCell(cellContent, CellBackgroundColor, col, isEditing, contentTemplate);
 
-        if (!isEditing && col is not DataGridActionsColumn && col.CellTappedCommand != null)
+        if (!isEditing && col is not (DataGridActionsColumn or DataGridCheckBoxColumn) && col.CellTappedCommand != null)
         {
             var tapGestureRecognizer = new TapGestureRecognizer();
 
@@ -430,6 +434,11 @@ internal sealed class DataGridRow : Grid
         if (cellTemplate != null)
         {
             cell = (View)cellTemplate.CreateContent();
+
+            if (cell is CheckBox templateBox)
+            {
+                CheckBoxes.Align(templateBox, col);
+            }
 
             SetBinding(col, cell, BindingContextProperty, col.StringFormat, BindingMode.OneWay);
         }
@@ -511,9 +520,11 @@ internal sealed class DataGridRow : Grid
     {
         var checkBox = new CheckBox
         {
-            Color = CellTextColor,
+            Color = DataGrid.CheckBoxColor,
             BackgroundColor = CellBackgroundColor,
         };
+
+        CheckBoxes.Align(checkBox, col);
 
         SetBinding(col, checkBox, CheckBox.IsCheckedProperty, null);
 

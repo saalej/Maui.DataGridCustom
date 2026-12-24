@@ -220,7 +220,32 @@ internal sealed class DataGridHeaderRow : Grid
             CommandParameter = column,
         });
 
-        cellContent.Children.Add(column.HeaderLabelContainer);
+        if (column is DataGridCheckBoxColumn checkColumn)
+        {
+            // La casilla va fuera del título para que tocarla no ordene.
+            var selectAll = new SelectAllView(checkColumn);
+            var title = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star)] };
+            title.Add(selectAll);
+
+            if (string.IsNullOrEmpty(column.Title))
+            {
+                title.SetColumnSpan(selectAll, 2);
+            }
+            else
+            {
+                // Casilla y título juntos y centrados.
+                title.ColumnDefinitions[1].Width = GridLength.Auto;
+                title.HorizontalOptions = LayoutOptions.Center;
+                title.Add(column.HeaderLabelContainer, 1);
+            }
+
+            cellContent.Children.Add(title);
+            selectAll.Attach();
+        }
+        else
+        {
+            cellContent.Children.Add(column.HeaderLabelContainer);
+        }
 
         SetFilterRow(column, anyColumnFilterable);
 

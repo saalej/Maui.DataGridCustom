@@ -112,7 +112,7 @@ public partial class DataGrid
                 InputTransparent = true,
                 Content = new Label { TextColor = Colors.White, FontSize = 14 },
             };
-            Grid.SetRowSpan(_actionMessage, 4);
+            Grid.SetRowSpan(_actionMessage, root.RowDefinitions.Count);
             root.Add(_actionMessage);
         }
 

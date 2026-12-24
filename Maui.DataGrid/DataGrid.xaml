@@ -55,6 +55,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         
         <local:DataGridHeaderRow Grid.Row="0"
@@ -89,7 +90,24 @@
                                    IsVisible="{Binding SummaryRowVisible, Source={Reference self}}"
                                    BackgroundColor="{Binding SummaryRowBackground, Source={Reference self}}"/>
         
+        <!-- Va debajo de las filas para que marcar la primera casilla no las mueva. -->
         <Grid Grid.Row="3"
+              x:Name="_checkedBar"
+              IsVisible="False"
+              BackgroundColor="#E8EEF7"
+              ColumnDefinitions="*,Auto"
+              Padding="12,2">
+            <Label x:Name="_checkedLabel" TextColor="#17202E" VerticalOptions="Center" />
+            <Button x:Name="_clearCheckedButton"
+                    Grid.Column="1"
+                    BackgroundColor="Transparent"
+                    TextColor="#0B4F8A"
+                    BorderWidth="0"
+                    Padding="8,4"
+                    Clicked="OnClearCheckedClicked" />
+        </Grid>
+
+        <Grid Grid.Row="4"
               x:Name="_footerView"
               Margin="0,5,0,0"
               IsVisible="False"
