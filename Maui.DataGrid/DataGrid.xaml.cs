@@ -1618,8 +1618,11 @@ public partial class DataGrid: INotifyPropertyChanged
 
         try
         {
-            var value = item.GetValueByPath(column.PropertyName)?.ToString();
-            return value?.Contains(column.FilterText, StringComparison.OrdinalIgnoreCase) == true;
+            var value = item.GetValueByPath(column.PropertyName);
+
+            // Una fecha se encuentra por su texto de siempre o por el que se ve en la celda.
+            return value?.ToString()?.Contains(column.FilterText, StringComparison.OrdinalIgnoreCase) == true
+                || column.GetDisplayedDateText(value)?.Contains(column.FilterText, StringComparison.OrdinalIgnoreCase) == true;
         }
 #pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)

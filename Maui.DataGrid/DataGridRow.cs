@@ -1,6 +1,7 @@
 namespace Maui.DataGrid;
 
 using System.Diagnostics.CodeAnalysis;
+using Maui.DataGrid.Converters;
 using Maui.DataGrid.Extensions;
 using Microsoft.Maui.Controls;
 
@@ -198,6 +199,7 @@ internal sealed class DataGridRow : Grid
         DataGrid.RowsBackgroundColorPaletteChanged -= OnRowsBackgroundColorPaletteChanged;
         DataGrid.RowsTextColorPaletteChanged -= OnRowsTextColorPaletteChanged;
         DataGrid.RowTappedCommandModeChanged -= OnRowTappedCommandModeChanged;
+        DataGrid.CellFormatChanged -= OnCellFormatChanged;
         DataGrid.InternalItemsChanged -= OnInternalItemsChanged;
 
         foreach (var column in DataGrid.Columns)
@@ -219,6 +221,7 @@ internal sealed class DataGridRow : Grid
             DataGrid.RowsBackgroundColorPaletteChanged += OnRowsBackgroundColorPaletteChanged;
             DataGrid.RowsTextColorPaletteChanged += OnRowsTextColorPaletteChanged;
             DataGrid.RowTappedCommandModeChanged += OnRowTappedCommandModeChanged;
+            DataGrid.CellFormatChanged += OnCellFormatChanged;
             DataGrid.InternalItemsChanged += OnInternalItemsChanged;
 
             foreach (var column in DataGrid.Columns)
@@ -412,7 +415,7 @@ internal sealed class DataGridRow : Grid
         {
             cell = (View)cellTemplate.CreateContent();
 
-            SetBinding(col, cell, BindingContextProperty);
+            SetBinding(col, cell, BindingContextProperty, col.StringFormat, BindingMode.OneWay);
         }
         else
         {
@@ -427,7 +430,7 @@ internal sealed class DataGridRow : Grid
                 Padding = col.Padding,
             };
 
-            SetBinding(col, cell, Label.TextProperty);
+            SetBinding(col, cell, Label.TextProperty, col.GetDisplayFormat(col.DataType), BindingMode.OneWay);
         }
 
         return cell;
@@ -481,7 +484,8 @@ internal sealed class DataGridRow : Grid
             FontFamily = DataGrid.FontFamily,
         };
 
-        SetBinding(col, entry, Entry.TextProperty);
+        // Sin formato: lo que se ve al editar es lo que se guarda.
+        SetBinding(col, entry, Entry.TextProperty, null);
 
         return entry;
     }
@@ -494,7 +498,7 @@ internal sealed class DataGridRow : Grid
             BackgroundColor = CellBackgroundColor,
         };
 
-        SetBinding(col, checkBox, CheckBox.IsCheckedProperty);
+        SetBinding(col, checkBox, CheckBox.IsCheckedProperty, null);
 
         return checkBox;
     }
@@ -519,7 +523,7 @@ internal sealed class DataGridRow : Grid
             }
         };
 
-        SetBinding(col, entry, Entry.TextProperty);
+        BindNumber(col, entry);
 
         return entry;
     }
@@ -531,7 +535,15 @@ internal sealed class DataGridRow : Grid
             TextColor = CellTextColor,
         };
 
-        SetBinding(col, datePicker, DatePicker.DateProperty);
+        // El selector solo acepta formatos de día; uno con hora se queda con el del sistema.
+        var format = col.GetDisplayFormat(col.DataType);
+
+        if (format != null && format.StartsWith("{0:", StringComparison.Ordinal) && format.EndsWith('}') && format.IndexOfAny(['H', 'h', 'm', 's', 't', 'f'], 3) < 0)
+        {
+            datePicker.Format = format[3..^1];
+        }
+
+        BindDate(col, datePicker);
 
         return datePicker;
     }
@@ -544,6 +556,10 @@ internal sealed class DataGridRow : Grid
     /// </summary>
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reflection is needed here.")]
     private void SetBinding(DataGridColumn col, View view, BindableProperty bindableProperty)
+        => SetBinding(col, view, bindableProperty, col.StringFormat, BindingMode.TwoWay);
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reflection is needed here.")]
+    private void SetBinding(DataGridColumn col, View view, BindableProperty bindableProperty, string? stringFormat, BindingMode mode = BindingMode.TwoWay)
     {
         if (string.IsNullOrWhiteSpace(col.PropertyName))
         {
@@ -554,10 +570,35 @@ internal sealed class DataGridRow : Grid
         // produce the invalid path "BindingContext.". Such a binding is also one-way, because writing
         // back through it would replace the row's item rather than one of the item's properties.
         var binding = col.PropertyName == Binding.SelfPath
-            ? new Binding(nameof(BindingContext), BindingMode.OneWay, stringFormat: col.StringFormat, source: this)
-            : new Binding($"{nameof(BindingContext)}.{col.PropertyName}", BindingMode.TwoWay, stringFormat: col.StringFormat, source: this);
+            ? new Binding(nameof(BindingContext), BindingMode.OneWay, stringFormat: stringFormat, source: this)
+            : new Binding($"{nameof(BindingContext)}.{col.PropertyName}", mode, stringFormat: stringFormat, source: this);
 
         view.SetBinding(bindableProperty, binding);
+    }
+
+    // Sin formato de texto: convertir la fecha a texto y de vuelta cambiaba el valor al abrir la edición.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reflection is needed here.")]
+    private void BindDate(DataGridColumn col, DatePicker picker)
+    {
+        if (string.IsNullOrWhiteSpace(col.PropertyName) || col.PropertyName == Binding.SelfPath)
+        {
+            SetBinding(col, picker, DatePicker.DateProperty, null, BindingMode.OneWay);
+            return;
+        }
+
+        picker.SetBinding(DatePicker.DateProperty, new Binding($"{nameof(BindingContext)}.{col.PropertyName}", BindingMode.TwoWay, new KeepTimeConverter(picker), source: this));
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Reflection is needed here.")]
+    private void BindNumber(DataGridColumn col, Entry entry)
+    {
+        if (string.IsNullOrWhiteSpace(col.PropertyName) || col.PropertyName == Binding.SelfPath || col.DataType == null)
+        {
+            SetBinding(col, entry, Entry.TextProperty, null);
+            return;
+        }
+
+        entry.SetBinding(Entry.TextProperty, new Binding($"{nameof(BindingContext)}.{col.PropertyName}", BindingMode.TwoWay, new EditNumberConverter(col.DataType), source: this));
     }
 
     private void UpdateColors()
@@ -635,6 +676,13 @@ internal sealed class DataGridRow : Grid
     private void OnRowTappedCommandModeChanged(object? sender, EventArgs e)
     {
         UpdateRowTapGesture();
+    }
+
+    private void OnCellFormatChanged(object? sender, EventArgs e)
+    {
+        // Las celdas reutilizadas conservan el enlace anterior, así que se crean de nuevo.
+        Children.Clear();
+        InitializeRow();
     }
 
     private void OnColumnsChanged(object? sender, EventArgs e)
