@@ -63,7 +63,7 @@ public partial class DataGridColumn
         set => SetValue(MaxWidthProperty, value);
     }
 
-    internal bool HasWidthLimits => MinWidth > 0 || MaxWidth > 0;
+    internal bool HasWidthLimits => MinWidth > 0 || MaxWidth > 0 || FloorWidth > 0;
 
     // El padding propio manda; sin él se usa el de la cuadrícula.
     internal Thickness EffectivePadding => IsSet(PaddingProperty) || DataGrid == null ? Padding : DataGrid.CellPadding;
@@ -75,7 +75,7 @@ public partial class DataGridColumn
 
     // El mínimo gana si los dos se contradicen.
     internal double LimitWidth(double width)
-        => Math.Max(MinWidth, MaxWidth > 0 ? Math.Min(width, MaxWidth) : width);
+        => Math.Max(Math.Max(MinWidth, FloorWidth), MaxWidth > 0 ? Math.Min(width, MaxWidth) : width);
 
     private static void OnWidthLimitsChanged(BindableObject b)
     {
@@ -88,6 +88,7 @@ public partial class DataGridColumn
             }
 
             column.DataGrid?.ColumnWidths.InvalidateAutoWidths();
+            column.DataGrid?.ScheduleLayout();
         }
     }
 }

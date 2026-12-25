@@ -53,7 +53,7 @@ namespace Maui.DataGrid
                 col.SummaryCell = CreateSummaryCell(col);
                 col.SummaryCell.UpdateBindings(DataGrid);
     
-                if (!col.IsVisible)
+                if (!col.IsShown)
                 {
                     continue;
                 }
@@ -78,6 +78,16 @@ namespace Maui.DataGrid
                 }
             }
             ColumnDefinitions.RemoveAfter(DataGrid.Columns.Count);
+
+            if (DataGrid.HasDetailColumn)
+            {
+                ColumnDefinitions.Add(DataGrid.DetailColumnDefinition);
+                var filler = new ContentView();
+                filler.SetBinding(BackgroundColorProperty, new Binding(nameof(DataGrid.SummaryRowBackground), source: DataGrid));
+                this.Add(DataGrid.CreateDetailCell(filler), DataGrid.Columns.Count, 0);
+            }
+
+            DataGrid.ScheduleFrozen();
         }
     
         private DataGridCell CreateSummaryCell(DataGridColumn column)

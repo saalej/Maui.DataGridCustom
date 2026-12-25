@@ -190,7 +190,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
 
             foreach (var column in columns)
             {
-                if (!column.IsVisible)
+                if (!column.IsShown)
                 {
                     continue;
                 }
@@ -212,6 +212,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
             }
 
             UpdateStarWidths(columns);
+            dataGrid.ScheduleLayout();
         }
         finally
         {
@@ -235,7 +236,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
     // el espacio libre y todas quedan con ancho fijo hasta el siguiente cambio de tamaño.
     private void UpdateStarWidths(IEnumerable<DataGridColumn> columns)
     {
-        var visible = columns.Where(c => c.IsVisible && c.ColumnDefinition != null).ToList();
+        var visible = columns.Where(c => c.IsShown && c.ColumnDefinition != null).ToList();
         var stars = visible.Where(c => c.Width.IsStar).ToList();
 
         if (!stars.Any(c => c.HasWidthLimits))
@@ -250,7 +251,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
         }
 
         var headerRow = dataGrid.HeaderRow;
-        var free = dataGrid.Width - headerRow.Padding.HorizontalThickness - (headerRow.ColumnSpacing * Math.Max(0, visible.Count - 1));
+        var free = (dataGrid.LayoutWidth > 0 ? dataGrid.LayoutWidth : dataGrid.Width) - headerRow.Padding.HorizontalThickness - (headerRow.ColumnSpacing * Math.Max(0, visible.Count - 1));
 
         if (!IsUsableWidth(free))
         {
@@ -268,6 +269,11 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
             }
 
             free -= width.Value;
+        }
+
+        if (dataGrid.HasDetailColumn)
+        {
+            free -= dataGrid.DetailColumnDefinition.Width.Value + headerRow.ColumnSpacing;
         }
 
         while (stars.Count > 0)
@@ -347,7 +353,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
 
         foreach (var column in columns)
         {
-            if (column.IsVisible && (column.Width.IsAuto || column.HasWidthLimits))
+            if (column.IsShown && (column.Width.IsAuto || column.HasWidthLimits))
             {
                 return true;
             }
@@ -357,7 +363,7 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
     }
 
     private bool HasPinnedStarColumns()
-        => dataGrid.Columns?.Any(c => c.IsVisible && c.Width.IsStar && c.ColumnDefinition?.Width.IsAbsolute == true) == true;
+        => dataGrid.Columns?.Any(c => c.IsShown && c.Width.IsStar && c.ColumnDefinition?.Width.IsAbsolute == true) == true;
 
     private void ReserveHeaderWidth(double reserved)
     {

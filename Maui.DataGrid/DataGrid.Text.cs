@@ -279,6 +279,11 @@ public partial class DataGrid
 
         // Los límites de ancho se reparten de nuevo cuando cambia el ancho disponible.
         ColumnWidths?.InvalidateAutoWidths();
+
+        if (ColumnWidths != null)
+        {
+            ScheduleLayout();
+        }
     }
 
     private void UpdateItemSizing()

@@ -567,7 +567,7 @@ public partial class DataGridColumn : BindableObject, IDefinition
 
     internal ColumnDefinition? ColumnDefinition
     {
-        get => IsVisible ? field : _invisibleColumnDefinition;
+        get => IsShown ? field : _invisibleColumnDefinition;
         set;
     }
 

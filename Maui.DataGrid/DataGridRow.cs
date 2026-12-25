@@ -73,6 +73,11 @@ internal sealed class DataGridRow : Grid
                         cell.UpdateCellBackgroundColor(n);
                     }
                 }
+
+                if (self._detail != null)
+                {
+                    ((ContentView)self._detail.Content!).BackgroundColor = n;
+                }
             });
 
     /// <summary>
@@ -102,6 +107,7 @@ internal sealed class DataGridRow : Grid
     #region Fields
 
     private bool _wasSelected;
+    private ContentView? _detail;
     private TapGestureRecognizer? _tapGestureRecognizer;
 
     #endregion Fields
@@ -264,6 +270,12 @@ internal sealed class DataGridRow : Grid
 
         var columns = DataGrid.Columns;
 
+        // El botón de detalle no es una celda: se quita y se vuelve a poner al final.
+        if (_detail != null)
+        {
+            _ = Children.Remove(_detail);
+        }
+
         if (columns == null || columns.Count == 0)
         {
             ColumnDefinitions.Clear();
@@ -291,7 +303,7 @@ internal sealed class DataGridRow : Grid
             // Add or update columns as needed
             ColumnDefinitions.AddOrUpdate(col.ColumnDefinition, i);
 
-            if (!col.IsVisible)
+            if (!col.IsShown)
             {
                 continue;
             }
@@ -331,8 +343,57 @@ internal sealed class DataGridRow : Grid
         // Remove extra columns, if any
         ColumnDefinitions.RemoveAfter(columnCount);
 
+        if (DataGrid.HasDetailColumn)
+        {
+            AddDetailButton(columnCount);
+        }
+
+        DataGrid.ScheduleFrozen();
+
         // This row's cells now hold different content, which an Auto column may have to grow to fit.
         DataGrid.ColumnWidths.InvalidateAutoWidths();
+    }
+
+    private void AddDetailButton(int index)
+    {
+        if (_detail == null)
+        {
+            var button = new Button
+            {
+                Text = "›",
+                FontSize = 20,
+                BackgroundColor = Colors.White,
+                TextColor = Color.FromArgb("#0B4F8A"),
+                Padding = 0,
+                WidthRequest = 40,
+                HeightRequest = 32,
+                MinimumHeightRequest = 0,
+                MinimumWidthRequest = 0,
+                VerticalOptions = LayoutOptions.Center,
+                HorizontalOptions = LayoutOptions.Center,
+            };
+
+            // La fila se reutiliza: se lee el objeto actual al tocar.
+            button.Clicked += (_, _) =>
+            {
+                if (BindingContext != null)
+                {
+                    DataGrid.ShowDetail(BindingContext);
+                }
+            };
+
+            _detail = DataGrid.CreateDetailCell(new ContentView { Content = button });
+        }
+
+        var inner = (ContentView)_detail.Content!;
+        var content = (Button)inner.Content!;
+        ToolTipProperties.SetText(content, DataGrid.DetailButtonText);
+        SemanticProperties.SetDescription(content, DataGrid.DetailButtonText);
+        inner.BackgroundColor = CellBackgroundColor;
+
+        ColumnDefinitions.Add(DataGrid.DetailColumnDefinition);
+        SetColumn((BindableObject)_detail, index);
+        Children.Add(_detail);
     }
 
     private void ApplyRowHeight()

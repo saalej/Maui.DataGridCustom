@@ -78,7 +78,7 @@ internal sealed class DataGridHeaderRow : Grid
             col.HeaderCell.UpdateBindings(DataGrid);
             DataGrid.UpdateFilterButton(col);
 
-            if (!col.IsVisible)
+            if (!col.IsShown)
             {
                 continue;
             }
@@ -105,6 +105,16 @@ internal sealed class DataGridHeaderRow : Grid
 
         // Remove extra columns, if any
         ColumnDefinitions.RemoveAfter(DataGrid.Columns.Count);
+
+        if (DataGrid.HasDetailColumn)
+        {
+            ColumnDefinitions.Add(DataGrid.DetailColumnDefinition);
+            var filler = new ContentView();
+            filler.SetBinding(BackgroundColorProperty, new Binding(nameof(DataGrid.HeaderBackground), source: DataGrid));
+            this.Add(DataGrid.CreateDetailCell(filler), DataGrid.Columns.Count, 0);
+        }
+
+        DataGrid.ScheduleFrozen();
 
         // The header cells are what an Auto column has to fit alongside its rows.
         DataGrid.ColumnWidths.InvalidateAutoWidths();
