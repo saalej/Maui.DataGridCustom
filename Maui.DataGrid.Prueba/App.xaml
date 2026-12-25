@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Prueba.App">
+    <Application.Resources>
+        <!-- Estilos sin clave, como los de una app: sirven para ver que no estorban a la cuadrícula. -->
+        <Style TargetType="Label">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1F2933, Dark=White}" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="BackgroundColor" Value="#5B3FB5" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinimumHeightRequest" Value="36" />
+        </Style>
+    </Application.Resources>
+</Application>

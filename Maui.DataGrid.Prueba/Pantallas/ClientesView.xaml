@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:dg="clr-namespace:Maui.DataGrid;assembly=Maui.DataGrid"
+             x:Class="Prueba.Pantallas.ClientesView"
+             x:Name="vista">
+    <dg:DataGrid x:Name="Cuadricula"
+                 SearchBarVisible="True"
+                 SearchPlaceholder="Buscar en la base (simulada)"
+                 SearchMode="Command"
+                 SearchOnTyping="False"
+                 SearchCommand="{Binding Buscar, Source={x:Reference vista}}"
+                 ShowStateMessages="True"
+                 PaginationEnabled="True"
+                 PageSize="15"
+                 ShowMoreEnabled="True"
+                 MaxLines="1"
+                 LineBreakMode="TailTruncation"
+                 CellPadding="10,4"
+                 HeaderBackground="#7C2D12"
+                 HeaderTextColor="White"
+                 BorderColor="#C9D1DC">
+        <dg:DataGrid.Columns>
+            <dg:DataGridColumn Title="NOMBRE" PropertyName="Nombre" MinWidth="200" IsPrimary="True" />
+            <dg:DataGridColumn Title="TELÉFONO" PropertyName="Telefono" Width="160" ShowCopyButton="True" IsPrimary="True" />
+            <dg:DataGridColumn Title="CORREO" PropertyName="Correo" MinWidth="200" ShowCopyButton="True" />
+            <dg:DataGridColumn Title="DIRECCIÓN" PropertyName="Direccion" MinWidth="220" />
+            <dg:DataGridColumn Title="SALDO" PropertyName="Saldo" StringFormat="{}${0:N2}" MinWidth="110" />
+            <dg:DataGridColumn Title="ÚLTIMA COMPRA" PropertyName="UltimaCompra" StringFormat="{}{0:dd/MM/yyyy}" MinWidth="140" />
+            <dg:DataGridActionsColumn Title="ACCIONES">
+                <dg:DataGridAction Icon="Edit" ToolTip="Editar" Command="{Binding Editar, Source={x:Reference vista}}" />
+                <dg:DataGridAction Icon="Charge" ToolTip="Cobrar" VisiblePropertyName="Debe"
+                                   Command="{Binding Cobrar, Source={x:Reference vista}}" />
+            </dg:DataGridActionsColumn>
+        </dg:DataGrid.Columns>
+    </dg:DataGrid>
+</ContentView>

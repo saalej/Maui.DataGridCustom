@@ -1,0 +1,2 @@
+<!-- Corta la herencia: la prueba se configura como una app, no como la librería. -->
+<Project />

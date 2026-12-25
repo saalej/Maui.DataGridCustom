@@ -1,0 +1,4 @@
+bin/
+obj/
+# La DLL se genera con actualizar-dll.ps1
+Libs/

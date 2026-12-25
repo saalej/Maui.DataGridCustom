@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:dg="clr-namespace:Maui.DataGrid;assembly=Maui.DataGrid"
+             x:Class="Prueba.Pantallas.NotasView"
+             x:Name="vista">
+    <dg:DataGrid x:Name="Cuadricula"
+                 ResponsiveMode="Auto"
+                 SearchBarVisible="True"
+                 FilteringEnabled="True"
+                 FilterMode="Icon"
+                 ShowStateMessages="True"
+                 PaginationEnabled="True"
+                 PageSize="15"
+                 SummaryRowVisible="True"
+                 SelectionMode="Single"
+                 RowTappedCommandMode="Tap"
+                 RowTappedCommand="{Binding AlTocarFila, Source={x:Reference vista}}"
+                 HeaderBackground="#0B4F8A"
+                 HeaderTextColor="White"
+                 SummaryRowBackground="#0B4F8A"
+                 SummaryRowTextColor="White"
+                 BorderColor="#C9D1DC">
+        <dg:DataGrid.Columns>
+            <dg:DataGridColumn Title="FOLIO" PropertyName="Folio" Width="90" Frozen="Left" IsPrimary="True" />
+            <dg:DataGridColumn Title="FECHA" PropertyName="Fecha" StringFormat="{}{0:dd/MM/yyyy HH:mm}" MinWidth="140" />
+            <dg:DataGridColumn Title="CLIENTE" PropertyName="Cliente" MinWidth="220" />
+            <dg:DataGridColumn Title="TIPO" PropertyName="Tipo" FilterType="List" MinWidth="110" />
+            <dg:DataGridColumn Title="TOTAL" PropertyName="Total" StringFormat="{}${0:N2}" ShowSum="True" IsPrimary="True" MinWidth="120" />
+            <dg:DataGridColumn Title="EFECTIVO" PropertyName="Efectivo" StringFormat="{}{0:N2}" ShowSum="True" MinWidth="110" />
+            <dg:DataGridColumn Title="T. DÉBITO" PropertyName="Debito" StringFormat="{}{0:N2}" ShowSum="True" MinWidth="110" />
+            <dg:DataGridColumn Title="T. CRÉDITO" PropertyName="Credito" StringFormat="{}{0:N2}" ShowSum="True" MinWidth="110" />
+            <dg:DataGridColumn Title="TRANSFER." PropertyName="Transferencia" StringFormat="{}{0:N2}" ShowSum="True" MinWidth="110" />
+            <dg:DataGridColumn Title="PROPINA" PropertyName="Propina" StringFormat="{}{0:N2}" ShowSum="True" MinWidth="100" />
+            <dg:DataGridColumn Title="CANCELADA" PropertyName="Cancelada" MinWidth="120" />
+            <dg:DataGridActionsColumn x:Name="Acciones" Title="ACCIONES" Frozen="Right">
+                <dg:DataGridAction Icon="View" ToolTip="Ver" Command="{Binding Ver, Source={x:Reference vista}}" />
+                <dg:DataGridAction Icon="Print" ToolTip="Imprimir" Command="{Binding Imprimir, Source={x:Reference vista}}" />
+                <dg:DataGridAction x:Name="Cancelar" Icon="Cancel" ToolTip="Cancelar" IsDestructive="True"
+                                   Command="{Binding Cancelar_, Source={x:Reference vista}}" />
+            </dg:DataGridActionsColumn>
+        </dg:DataGrid.Columns>
+    </dg:DataGrid>
+</ContentView>
