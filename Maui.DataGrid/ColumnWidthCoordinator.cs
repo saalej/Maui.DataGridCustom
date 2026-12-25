@@ -202,7 +202,8 @@ internal sealed class ColumnWidthCoordinator(DataGrid dataGrid)
                     // Sin nada medido todavía no se fija el mínimo como si fuera el contenido.
                     if (IsUsableWidth(widest))
                     {
-                        ApplySharedWidth(column, column.LimitWidth(widest));
+                        // Entero y con un punto de holgura: al pasar a píxeles (125 %, 150 %) el texto no se corta.
+                        ApplySharedWidth(column, column.LimitWidth(Math.Ceiling(widest) + 1));
                     }
                 }
                 else if (column.Width.IsAbsolute && column.HasWidthLimits)

@@ -71,6 +71,27 @@ internal sealed class DataGridCell : ContentView
         }
     }
 
+    // Un estilo de Label en la celda gana al de la app, que en modo oscuro suele ser blanco. Parte de él
+    // para conservar su letra, y lo que la plantilla fije por sí misma se respeta.
+    internal static void SetTemplateTextColor(ContentView container, Color color)
+    {
+        var key = typeof(Label).FullName!;
+
+        if (container.Resources.TryGetValue(key, out var current)
+            && current is Style { Setters: [{ Value: Color used }] }
+            && used.Equals(color))
+        {
+            return;
+        }
+
+        object? appStyle = null;
+        _ = Application.Current?.Resources.TryGetValue(key, out appStyle);
+
+        var style = new Style(typeof(Label)) { BasedOn = appStyle as Style };
+        style.Setters.Add(new Setter { Property = Label.TextColorProperty, Value = color });
+        container.Resources[key] = style;
+    }
+
     internal void UpdateCellTextColor(Color textColor, bool isSelected)
     {
         foreach (var child in ((IVisualTreeElement)this).GetVisualChildren())
@@ -78,6 +99,11 @@ internal sealed class DataGridCell : ContentView
             if (child is not ContentView cellContent)
             {
                 continue;
+            }
+
+            if (ContentTemplate != null)
+            {
+                SetTemplateTextColor(cellContent, textColor);
             }
 
             if (cellContent.Content is Label label)

@@ -277,6 +277,16 @@ internal sealed class DataGridRow : Grid
 
         var columns = DataGrid.Columns;
 
+        // Las columnas fijas cambian el ZIndex y, con él, el orden de los controles nativos. Hay que
+        // devolverlo antes de reemplazar o quitar celdas, o MAUI deja en pantalla la que ya no está.
+        foreach (var child in Children)
+        {
+            if (child is View { ZIndex: not 0 } view)
+            {
+                view.ZIndex = 0;
+            }
+        }
+
         // El botón de detalle no es una celda: se quita y se vuelve a poner al final.
         if (_detail != null)
         {
@@ -497,6 +507,11 @@ internal sealed class DataGridRow : Grid
         if (celda.Content is ContentView container)
         {
             container.Padding = col.EffectivePadding;
+
+            if (contentTemplate != null && col is not (DataGridActionsColumn or DataGridCheckBoxColumn) && !isEditing)
+            {
+                DataGridCell.SetTemplateTextColor(container, TextColorFor(col));
+            }
         }
 
         if (!isEditing && col is not (DataGridActionsColumn or DataGridCheckBoxColumn) && col.CellTappedCommand != null)

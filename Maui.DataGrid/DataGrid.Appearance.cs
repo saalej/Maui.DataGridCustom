@@ -171,6 +171,9 @@ public partial class DataGrid
         }
     }
 
+    private static bool SetsTextColor(Style? style)
+        => style != null && (style.Setters.Any(s => s.Property == Label.TextColorProperty) || SetsTextColor(style.BasedOn));
+
     internal void ApplySummaryAppearance(DataGridColumn column)
     {
         if (column.SummaryLabel is not { } label)
@@ -188,9 +191,15 @@ public partial class DataGrid
         // Sin estilo propio, los totales siguen heredando el del encabezado, como hasta ahora.
         label.Style = column.SummaryLabelStyle ?? SummaryLabelStyle ?? column.HeaderLabelStyle ?? HeaderLabelStyle ?? DefaultSummaryLabelStyle;
 
-        if (IsSet(SummaryRowTextColorProperty) || !label.IsSet(Label.TextColorProperty))
+        // Sin color pedido ni en un estilo, se elige el que se lea sobre el fondo. No basta con mirar el
+        // Label: puede haber heredado el blanco del estilo de la app en modo oscuro.
+        if (IsSet(SummaryRowTextColorProperty))
         {
             label.TextColor = SummaryRowTextColor;
+        }
+        else if (!SetsTextColor(label.Style))
+        {
+            label.TextColor = SummaryRowBackground.GetLuminosity() < 0.5 ? Colors.White : SummaryRowTextColor;
         }
 
         var size = column.FontSize > 0 ? column.FontSize : SummaryFontSize;
