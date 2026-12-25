@@ -200,6 +200,20 @@ public partial class DataGrid
 
         _scroller = new ScrollView { Orientation = ScrollOrientation.Horizontal, Content = _scrollContent };
         _scroller.Scrolled += (_, _) => ApplyFrozen();
+        _collectionView.HandlerChanged += (_, _) => ScheduleFrozen();
+
+        // La rueda se atiende en cada parte que se desplaza; las filas se suman al crearse.
+        foreach (var part in new View[] { _headerRow, _collectionView, _summaryRow })
+        {
+            part.HandlerChanged += (_, _) => AttachWheel(part);
+            AttachWheel(part);
+        }
+
+        foreach (var row in ColumnWidths.Rows)
+        {
+            AttachWheel(row);
+        }
+
         _headerRow.SizeChanged += (_, _) => ScheduleFrozen();
 
         root.Add(_scroller, 0, 1);
@@ -376,6 +390,7 @@ public partial class DataGrid
         }
 
         _stateView.TranslationX = offset;
+        MoveVerticalScrollBar(Math.Min(0, offset + Width - AvailableWidth));
 
         if (NoDataView != null)
         {
@@ -397,6 +412,20 @@ public partial class DataGrid
         {
             cell.TranslationX = shift;
             cell.ZIndex = frozen ? 1 : 0;
+        }
+    }
+
+    // Cada sistema los resuelve con sus controles; donde no hay implementación no hacen nada.
+    partial void AttachWheel(View view);
+
+    // La barra vertical se queda a la vista aunque el contenido sea más ancho.
+    partial void MoveVerticalScrollBar(double shift);
+
+    internal void AttachRowWheel(View row)
+    {
+        if (_scroller != null)
+        {
+            AttachWheel(row);
         }
     }
 

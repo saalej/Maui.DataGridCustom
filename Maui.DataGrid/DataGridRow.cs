@@ -197,6 +197,13 @@ internal sealed class DataGridRow : Grid
     }
 
     /// <inheritdoc/>
+    protected override void OnHandlerChanged()
+    {
+        base.OnHandlerChanged();
+        DataGrid?.AttachRowWheel(this);
+    }
+
+    /// <inheritdoc/>
     protected override void OnParentSet()
     {
         base.OnParentSet();
